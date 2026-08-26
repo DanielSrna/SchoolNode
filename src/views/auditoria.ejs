@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title || 'Auditoría' %> - SchoolNode</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="row">
+      <%- include('partials/sidebar') %>
+
+      <main>
+        <%- include('partials/header') %>
+
+        <h2 class="mb-4">Auditoría del Sistema</h2>
+
+        <!-- Filtros -->
+        <div class="card mb-3">
+          <div class="card-body py-2">
+            <div class="row g-2 align-items-center">
+              <div class="col-12 col-sm-6 col-lg-3">
+                <select class="form-select form-select-sm" id="filtroEntidad">
+                  <option value="">Todas las entidades</option>
+                  <option value="estudiante">Estudiante</option>
+                  <option value="curso">Curso</option>
+                  <option value="aula">Aula</option>
+                  <option value="matricula">Matrícula</option>
+                  <option value="pago">Pago</option>
+                  <option value="empleado">Empleado</option>
+                  <option value="configuracion">Configuración</option>
+                  <option value="credenciales">Credenciales</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <select class="form-select form-select-sm" id="filtroAccion">
+                  <option value="">Todas las acciones</option>
+                  <option value="crear">Crear</option>
+                  <option value="actualizar">Actualizar</option>
+                  <option value="eliminar">Eliminar</option>
+                  <option value="cancelar">Cancelar</option>
+                  <option value="migrar">Migrar</option>
+                  <option value="pago">Pago</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <input type="text" class="form-control form-control-sm" id="filtroEmail" placeholder="Buscar por correo...">
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <button class="btn btn-sm btn-outline-secondary w-100" onclick="limpiarFiltrosAuditoria()">Limpiar filtros</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla -->
+        <div class="card">
+          <div class="card-header">
+            <h5 class="mb-0">Historial de acciones</h5>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Usuario</th>
+                    <th>Acción</th>
+                    <th>Entidad</th>
+                    <th>Detalles</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaAuditoria"></tbody>
+              </table>
+            </div>
+            <nav id="paginacionAuditoria"></nav>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+  <script src="/js/auditoria.js"></script>
+  <script src="/js/usuario.js"></script>
+</body>
+</html>

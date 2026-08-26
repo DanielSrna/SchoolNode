@@ -101,14 +101,14 @@ function actualizarLogoSidebar(dataUri, emoji) {
     img.src = dataUri;
     img.alt = 'Logo de la institución';
     img.style.cssText =
-      'max-width:80px;max-height:80px;object-fit:contain;border-radius:0.5rem;border:1px solid rgba(0,0,0,0.1);display:block;';
+      'max-width:90px;max-height:90px;object-fit:contain;border-radius:0.5rem;border:1px solid rgba(0,0,0,0.1);display:block;';
     logo.appendChild(img);
   } else {
-    logo.innerHTML = '<span id="sidebarLogoIcon" style="font-size: 2.5rem;">' + (emoji || '🏫') + '</span>';
-    logo.style.backgroundColor = '';
+    logo.innerHTML = '<span id="sidebarLogoIcon" style="font-size: 1.6rem; line-height: 1;">' + (emoji || '🏫') + '</span>';
+    logo.style.backgroundColor = 'var(--color-primario, #0d6efd)';
     logo.style.padding = '';
-    logo.style.width = '80px';
-    logo.style.height = '80px';
+    logo.style.width = '48px';
+    logo.style.height = '48px';
   }
 }
 

@@ -14,7 +14,7 @@ const tokenAccionSchema = new mongoose.Schema(
     },
     tipo: {
       type: String,
-      enum: ['email', 'password'],
+      enum: ['email', 'password', 'recuperacion'],
       required: true,
     },
     // Código de 6 dígitos hasheado con bcrypt (nunca se guarda en claro)
@@ -25,6 +25,7 @@ const tokenAccionSchema = new mongoose.Schema(
     // Valor del cambio pendiente:
     //  - tipo 'email': el nuevo correo en texto plano
     //  - tipo 'password': el hash bcrypt de la nueva contraseña
+    //  - tipo 'recuperacion': vacío (la nueva contraseña llega al confirmar)
     valor: {
       type: String,
       required: true,

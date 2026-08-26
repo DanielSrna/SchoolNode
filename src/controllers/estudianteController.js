@@ -1,6 +1,8 @@
 const Estudiante = require('../models/Estudiante');
 const { responderError } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
+const { registrarAuditoria } = require('../utils/auditoria');
+
 
 // Controlador de estudiantes: SOLO orquesta.
 // Todas las operaciones de datos viven en el modelo Estudiante.
@@ -33,6 +35,7 @@ const crearEstudiante = async (req, res) => {
   try {
     const estudiante = await Estudiante.crearNuevo(req.body);
     logger.exito(`Estudiante creado: ${estudiante.cedula}`);
+    await registrarAuditoria(req.usuario, 'crear', 'estudiante', estudiante._id, { cedula: estudiante.cedula });
     res.status(201).json(estudiante);
   } catch (error) {
     logger.error(`Error creando estudiante: ${error.message}`);
@@ -46,6 +49,7 @@ const actualizarEstudiante = async (req, res) => {
     const estudiante = await Estudiante.obtenerPorId(req.params.id);
     await estudiante.actualizarDatos(req.body);
     logger.exito(`Estudiante actualizado: ${estudiante.cedula}`);
+    await registrarAuditoria(req.usuario, 'actualizar', 'estudiante', estudiante._id, { cedula: estudiante.cedula });
     res.json(estudiante);
   } catch (error) {
     logger.error(`Error actualizando estudiante: ${error.message}`);
@@ -59,6 +63,7 @@ const eliminarEstudiante = async (req, res) => {
     const estudiante = await Estudiante.obtenerPorId(req.params.id);
     await estudiante.eliminar();
     logger.exito(`Estudiante eliminado: ${estudiante.cedula}`);
+    await registrarAuditoria(req.usuario, 'eliminar', 'estudiante', estudiante._id, { cedula: estudiante.cedula });
     res.json({ mensaje: 'Estudiante eliminado exitosamente' });
   } catch (error) {
     logger.error(`Error eliminando estudiante: ${error.message}`);

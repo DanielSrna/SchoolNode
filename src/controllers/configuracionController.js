@@ -2,6 +2,8 @@ const Configuracion = require('../models/Configuracion');
 const User = require('../models/User');
 const { responderError, ErrorAPI } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
+const { registrarAuditoria } = require('../utils/auditoria');
+
 
 // Controlador de configuración: SOLO orquesta.
 // Los datos viven en los modelos Configuracion y User.
@@ -32,6 +34,7 @@ const actualizarConfiguracion = async (req, res) => {
 
     const config = await Configuracion.actualizarGeneral(req.body);
     logger.exito(`Configuración actualizada por: ${req.usuario.email}`);
+    await registrarAuditoria(req.usuario, 'actualizar', 'configuracion', config._id, { campos: Object.keys(req.body) });
     res.json(config);
   } catch (error) {
     logger.error(`Error actualizando configuración: ${error.message}`);
@@ -65,6 +68,7 @@ const cambiarCredencialesAdmin = async (req, res) => {
     });
 
     logger.exito(`Credenciales de admin actualizadas: ${admin.email}`);
+    await registrarAuditoria(req.usuario, 'actualizar', 'credenciales', admin._id, { nuevoEmail: nuevoEmail || null });
     res.json({ mensaje: 'Credenciales actualizadas exitosamente' });
   } catch (error) {
     logger.error(`Error cambiando credenciales: ${error.message}`);

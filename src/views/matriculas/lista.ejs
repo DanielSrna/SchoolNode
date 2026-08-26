@@ -17,9 +17,42 @@
 
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <h2 class="mb-0">Gestión de Matrículas</h2>
-          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevaMatricula">
-            Nueva Matrícula
-          </button>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-danger" id="btnNotificarMorosos" onclick="notificarMorosos()">
+              Notificar morosos
+            </button>
+            <button class="btn btn-primary" onclick="abrirNuevaMatricula()">
+              Nueva Matrícula
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="card mb-3">
+          <div class="card-body py-2">
+            <div class="row g-2 align-items-center">
+              <div class="col-12 col-sm-4 col-lg-3">
+                <select class="form-select form-select-sm" id="filtroEstado">
+                  <option value="">Todos los estados</option>
+                  <option value="activa">Activa</option>
+                  <option value="vencida">Vencida</option>
+                  <option value="moroso">Morosa</option>
+                  <option value="cancelada">Cancelada</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-4 col-lg-3">
+                <select class="form-select form-select-sm" id="filtroCurso">
+                  <option value="">Todos los cursos</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-4 col-lg-3">
+                <input type="text" class="form-control form-control-sm" id="filtroCedula" placeholder="Buscar por cédula...">
+              </div>
+              <div class="col-12 col-lg-3">
+                <button class="btn btn-sm btn-outline-secondary w-100" onclick="limpiarFiltros()">Limpiar filtros</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Stats Cards -->
@@ -71,6 +104,7 @@
                 <tbody id="tablaMatriculas"></tbody>
               </table>
             </div>
+            <nav id="paginacionMatriculas"></nav>
           </div>
         </div>
       </main>

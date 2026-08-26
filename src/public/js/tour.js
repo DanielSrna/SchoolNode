@@ -97,6 +97,17 @@
       });
     }
 
+    if (esAdmin) {
+      pasos.push({
+        element: 'a[href="/auditoria"]',
+        popover: {
+          title: 'Auditoría',
+          description: 'Consulta el historial de todas las acciones del sistema: quién creó, modificó, canceló o registró pagos, con filtros por entidad y usuario.',
+          side: 'right',
+        },
+      });
+    }
+
     pasos.push({
       element: 'a[href="/notificaciones"]',
       popover: {
@@ -180,8 +191,12 @@
     }
   }
 
-  // Primer acceso: mostrar el tutorial automáticamente UNA sola vez por navegador
+  // Primer acceso: mostrar el tutorial automáticamente UNA sola vez por navegador.
+  // Solo en escritorio (>= 992px, el breakpoint del sidebar): en móvil/tablet el
+  // overlay de Driver.js se ve defectuoso, así que no se inicia ni se consume
+  // la marca de "ya visto" (si luego entran en escritorio, sí se muestra).
   function intentarAutoInicio() {
+    if (!window.matchMedia('(min-width: 992px)').matches) return;
     if (localStorage.getItem(CLAVE_TOUR)) return;
     if (!document.querySelector('.sidebar')) return;
 

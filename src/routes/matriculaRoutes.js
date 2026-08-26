@@ -9,6 +9,7 @@ const {
   eliminarMatricula,
   migrarEstudiante,
   notificarPago,
+  notificarMasivo,
 } = require('../controllers/matriculaController');
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
@@ -68,5 +69,8 @@ router.post(
   validarCampos,
   notificarPago
 );
+
+// Notificación masiva de recordatorios (admin y empleado)
+router.post('/notificar-masivo', notificarMasivo);
 
 module.exports = router;

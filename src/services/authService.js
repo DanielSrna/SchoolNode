@@ -166,6 +166,52 @@ const confirmarCambio = async (usuario, codigo) => {
   return tipo;
 };
 
+// ============================================================
+// RECUPERACIÓN DE CONTRASEÑA (sin sesión)
+// Flujo: solicitar código por correo → confirmar con nueva contraseña.
+// ============================================================
+
+// Paso 1: envía un código de recuperación al correo del usuario.
+// Responde igual aunque el correo no exista (evita enumeración de cuentas).
+const solicitarRecuperacion = async (email) => {
+  const usuario = await User.buscarPorEmail(email);
+  if (!usuario || !usuario.activo) {
+    logger.proceso(`Solicitud de recuperación para correo inexistente: ${email}`);
+    return;
+  }
+
+  const { codigo } = await TokenAccion.generar(usuario._id, 'recuperacion', 'recuperacion');
+
+  await enviarCorreo({
+    para: usuario.email,
+    asunto: 'SchoolNode - Código para recuperar tu contraseña',
+    html: plantillaCodigo(usuario.nombre, codigo, 'recuperar tu contraseña'),
+  });
+
+  logger.exito(`Código de recuperación enviado a ${usuario.email}`);
+};
+
+// Paso 2: verifica el código y aplica la nueva contraseña, cerrando todas
+// las sesiones activas del usuario.
+const confirmarRecuperacion = async (email, codigo, nuevaPassword) => {
+  const usuario = await User.buscarPorEmail(email);
+  if (!usuario) {
+    throw new ErrorAPI('Código inválido o expirado', 400);
+  }
+
+  const token = await TokenAccion.buscarActivo(usuario._id, 'recuperacion');
+  await token.verificarCodigo(codigo);
+
+  // Guardar la contraseña HASHEADA (updateOne no dispara el pre-save del modelo)
+  // y cerrar todas las sesiones activas.
+  const hashNueva = await bcrypt.hash(nuevaPassword, 10);
+  await User.updateOne({ _id: usuario._id }, { password: hashNueva, refreshToken: null });
+  await token.deleteOne();
+
+  logger.exito(`Contraseña recuperada para: ${usuario.email}`);
+  return { ok: true };
+};
+
 module.exports = {
   login,
   renovarSesion,
@@ -173,4 +219,6 @@ module.exports = {
   solicitarCambioEmail,
   solicitarCambioPassword,
   confirmarCambio,
+  solicitarRecuperacion,
+  confirmarRecuperacion,
 };

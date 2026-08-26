@@ -3,6 +3,32 @@ const { establecerCookiesAuth, limpiarCookiesAuth } = require('../utils/cookies'
 const { responderError } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
 
+// POST /api/auth/solicitar-recuperacion - Paso 1: envía el código por correo
+const solicitarRecuperacion = async (req, res) => {
+  try {
+    await authService.solicitarRecuperacion(req.body.email);
+    // Respuesta uniforme: no revela si el correo existe
+    res.json({
+      mensaje: 'Si el correo está registrado, recibirás un código de recuperación',
+    });
+  } catch (error) {
+    logger.error(`Error en solicitud de recuperación: ${error.message}`);
+    responderError(res, error);
+  }
+};
+
+// POST /api/auth/confirmar-recuperacion - Paso 2: aplica la nueva contraseña
+const confirmarRecuperacion = async (req, res) => {
+  try {
+    const { email, codigo, nuevaPassword } = req.body;
+    await authService.confirmarRecuperacion(email, codigo, nuevaPassword);
+    res.json({ mensaje: 'Contraseña actualizada. Ya puedes iniciar sesión' });
+  } catch (error) {
+    logger.error(`Error confirmando recuperación: ${error.message}`);
+    responderError(res, error);
+  }
+};
+
 // Controlador de autenticación: SOLO orquesta.
 // La lógica vive en authService (sesiones) y en el modelo User (DB).
 
@@ -113,4 +139,6 @@ module.exports = {
   cambiarEmail,
   cambiarPassword,
   confirmarCambio,
+  solicitarRecuperacion,
+  confirmarRecuperacion,
 };

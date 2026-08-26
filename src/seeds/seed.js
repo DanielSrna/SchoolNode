@@ -6,6 +6,8 @@ const Curso = require('../models/Curso');
 const Aula = require('../models/Aula');
 const Estudiante = require('../models/Estudiante');
 const Matricula = require('../models/Matricula');
+const Auditoria = require('../models/Auditoria');
+const Notificacion = require('../models/Notificacion');
 const logger = require('../utils/logger');
 
 const seed = async () => {
@@ -21,6 +23,8 @@ const seed = async () => {
     await Aula.deleteMany({});
     await Estudiante.deleteMany({});
     await Matricula.deleteMany({});
+    await Auditoria.deleteMany({});
+    await Notificacion.deleteMany({});
     logger.exito('Colecciones limpiadas');
 
     // Crear admin
@@ -202,6 +206,59 @@ const seed = async () => {
         `Estado: ${m.estado}`
       );
     }
+
+    // === Auditoría: registros de ejemplo de las acciones del seed ===
+    logger.proceso('Creando auditoría...');
+    const unaMatricula = await Matricula.findOne();
+    const registrosAuditoria = [
+      { email: 'admin@schoolnode.com', accion: 'crear', entidad: 'curso', entidadId: cursosCreados[0]._id, detalles: { nombre: cursosCreados[0].nombre } },
+      { email: 'admin@schoolnode.com', accion: 'crear', entidad: 'curso', entidadId: cursosCreados[1]._id, detalles: { nombre: cursosCreados[1].nombre } },
+      { email: 'admin@schoolnode.com', accion: 'crear', entidad: 'aula', entidadId: aulasCreadas[0]._id, detalles: { numero: aulasCreadas[0].numero } },
+      { email: 'admin@schoolnode.com', accion: 'crear', entidad: 'estudiante', entidadId: estudiantesCreados[0]._id, detalles: { cedula: estudiantesCreados[0].cedula } },
+      { email: 'admin@schoolnode.com', accion: 'crear', entidad: 'matricula', entidadId: unaMatricula ? unaMatricula._id : null, detalles: {} },
+      { email: 'empleado1@schoolnode.com', accion: 'pago', entidad: 'pago', entidadId: unaMatricula ? unaMatricula._id : null, detalles: { monto: 150000, metodo: 'fisico' } },
+      { email: 'empleado2@schoolnode.com', accion: 'pago', entidad: 'pago', entidadId: unaMatricula ? unaMatricula._id : null, detalles: { monto: 100000, metodo: 'fisico' } },
+      { email: 'empleado1@schoolnode.com', accion: 'actualizar', entidad: 'estudiante', entidadId: estudiantesCreados[1]._id, detalles: { cedula: estudiantesCreados[1].cedula } },
+      { email: 'admin@schoolnode.com', accion: 'actualizar', entidad: 'configuracion', detalles: { campos: ['nombreInstitucion', 'colorPrimario'] } },
+    ];
+
+    for (const reg of registrosAuditoria) {
+      const usuario = await User.findOne({ email: reg.email });
+      await Auditoria.create({
+        usuario: usuario ? usuario._id : null,
+        email: reg.email,
+        accion: reg.accion,
+        entidad: reg.entidad,
+        entidadId: reg.entidadId,
+        detalles: reg.detalles,
+      });
+    }
+    logger.exito(`Auditoría creada: ${registrosAuditoria.length} registros`);
+
+    // === Notificaciones: ejemplos de empleados hacia los administradores ===
+    logger.proceso('Creando notificaciones...');
+    const notificacionesData = [
+      { remitente: 'empleado1@schoolnode.com', asunto: 'Se requiere asistencia', mensaje: 'Un estudiante necesita ayuda con su proceso de matrícula.', leida: false },
+      { remitente: 'empleado2@schoolnode.com', asunto: 'Falla en el pago de un usuario', mensaje: 'El pago en línea de un estudiante no se reflejó correctamente en el sistema.', leida: false },
+      { remitente: 'empleado3@schoolnode.com', asunto: 'Solicitud de información de curso', mensaje: 'Un aspirante preguntó por los horarios del curso de conducción avanzada.', leida: true },
+    ];
+
+    const admins = await User.find({ rol: 'admin' });
+    let totalNotificaciones = 0;
+    for (const n of notificacionesData) {
+      const remitente = await User.findOne({ email: n.remitente });
+      for (const admin of admins) {
+        await Notificacion.create({
+          remitente: remitente._id,
+          destinatario: admin._id,
+          asunto: n.asunto,
+          mensaje: n.mensaje,
+          leida: n.leida,
+        });
+        totalNotificaciones += 1;
+      }
+    }
+    logger.exito(`Notificaciones creadas: ${totalNotificaciones}`);
 
     logger.exito('=== SEED COMPLETADO EXITOSAMENTE ===');
     logger.proceso('Credenciales de prueba:');

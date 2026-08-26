@@ -14,6 +14,11 @@ body {
   overflow-x: hidden;
 }
 
+/* Fondo claro de la página de login solo en modo claro */
+html:not([data-bs-theme="dark"]) body.login-page {
+  background-color: #f8f9fa;
+}
+
 .container-fluid {
   padding: 0;
 }
@@ -52,11 +57,11 @@ body {
 }
 
 .sidebar .nav-link {
-  padding: 0.75rem 1rem;
+  padding: 0.55rem 1rem;
   color: #333;
   font-weight: 500;
   border-radius: 0.25rem;
-  margin: 0.25rem 0.5rem;
+  margin: 0.15rem 0.5rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -74,7 +79,7 @@ body {
 
 .sidebar-bottom {
   margin-top: auto;
-  padding: 0.5rem;
+  padding: 0.4rem;
   border-top: 1px solid #dee2e6;
   background-color: #f8f9fa;
 }

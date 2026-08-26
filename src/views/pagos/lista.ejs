@@ -17,6 +17,26 @@
 
         <h2 class="mb-4">Gestión de Pagos</h2>
 
+        <!-- Filtros -->
+        <div class="card mb-3">
+          <div class="card-body py-2">
+            <div class="row g-2 align-items-center">
+              <div class="col-12 col-sm-6 col-lg-4">
+                <select class="form-select form-select-sm" id="filtroEstadoPagos">
+                  <option value="">Todos los estados</option>
+                  <option value="activa">Activa</option>
+                  <option value="vencida">Vencida</option>
+                  <option value="moroso">Morosa</option>
+                  <option value="cancelada">Cancelada</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6 col-lg-4">
+                <small class="text-muted">Filtra por estado para ver solo las matrículas en mora o pendientes.</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Stats Cards -->
         <div class="row mb-4 g-2 g-md-3">
           <div class="col-6">
@@ -59,6 +79,7 @@
                 <tbody id="tablaPagos"></tbody>
               </table>
             </div>
+            <nav id="paginacionPagos"></nav>
           </div>
         </div>
       </main>

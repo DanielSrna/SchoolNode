@@ -1,4 +1,5 @@
 const pagoService = require('../services/pagoService');
+const { registrarAuditoria } = require('../utils/auditoria');
 const { responderError } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
 
@@ -22,6 +23,10 @@ const confirmarPagoSimulado = async (req, res) => {
   try {
     const { matriculaId, monto } = { ...req.query, ...req.body };
     const matricula = await pagoService.confirmarPagoSimulado(matriculaId, monto);
+    await registrarAuditoria(req.usuario, 'pago', 'pago', matricula._id, {
+      monto: parseFloat(monto),
+      metodo: 'stripe (simulado)',
+    });
     res.json({ success: true, matricula });
   } catch (error) {
     logger.error(`Error confirmando pago simulado: ${error.message}`);
@@ -46,6 +51,10 @@ const pagoFisico = async (req, res) => {
   try {
     const { matriculaId, monto } = req.body;
     const matricula = await pagoService.registrarPagoFisico(matriculaId, monto);
+    await registrarAuditoria(req.usuario, 'pago', 'pago', matricula._id, {
+      monto: parseFloat(monto),
+      metodo: 'fisico',
+    });
     res.json(matricula);
   } catch (error) {
     logger.error(`Error registrando pago físico: ${error.message}`);

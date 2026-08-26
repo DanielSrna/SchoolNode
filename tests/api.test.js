@@ -284,7 +284,7 @@ test('API flujo completo: CRUD estudiante, matrícula, pagos y factura PDF', asy
   const resMats = await api('/api/matriculas', { cookie: cookieAdmin });
   assert.strictEqual(resMats.status, 200);
   const mats = await resMats.json();
-  assert.ok(mats.some((m) => m._id === matricula._id));
+  assert.ok(mats.matriculas.some((m) => m._id === matricula._id));
 
   // 8. Factura PDF
   const resPdf = await api(`/api/pagos/factura/total/${matricula._id}`, {

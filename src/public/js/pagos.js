@@ -1,16 +1,35 @@
 // Pagos JavaScript
+let paginaActual = 1;
+let limite = 20;
+
 document.addEventListener('DOMContentLoaded', function() {
   cargarPagos();
   const form = document.getElementById('formPagoFisico');
   if (form) {
     form.addEventListener('submit', registrarPagoFisico);
   }
+
+  const filtroEstado = document.getElementById('filtroEstadoPagos');
+  if (filtroEstado) filtroEstado.addEventListener('change', () => { paginaActual = 1; cargarPagos(); });
 });
+
+function cambiarPaginaPagos(pagina) {
+  paginaActual = pagina;
+  cargarPagos();
+}
 
 async function cargarPagos() {
   try {
-    const response = await fetch('/api/matriculas', { credentials: 'same-origin' });
-    const matriculas = await response.json();
+    const estado = document.getElementById('filtroEstadoPagos')
+      ? document.getElementById('filtroEstadoPagos').value
+      : '';
+
+    const params = new URLSearchParams({ page: paginaActual, limit: limite });
+    if (estado) params.set('estado', estado);
+
+    const response = await fetch(`/api/matriculas?${params}`, { credentials: 'same-origin' });
+    const data = await response.json();
+    const matriculas = data.matriculas || [];
 
     const tbody = document.getElementById('tablaPagos');
     tbody.innerHTML = '';
@@ -64,6 +83,23 @@ async function cargarPagos() {
 
     document.getElementById('totalGanado').textContent = `$${totalGanado.toLocaleString()}`;
     document.getElementById('totalDeuda').textContent = `$${totalDeuda.toLocaleString()}`;
+
+    // Paginación
+    const nav = document.getElementById('paginacionPagos');
+    if (nav) {
+      nav.innerHTML = '';
+      if (data.pages > 1) {
+        const ul = document.createElement('ul');
+        ul.className = 'pagination';
+        for (let i = 1; i <= data.pages; i++) {
+          const li = document.createElement('li');
+          li.className = `page-item ${i === paginaActual ? 'active' : ''}`;
+          li.innerHTML = `<a class="page-link" href="#" onclick="cambiarPaginaPagos(${i}); return false;">${i}</a>`;
+          ul.appendChild(li);
+        }
+        nav.appendChild(ul);
+      }
+    }
   } catch (error) {
     console.error('Error cargando pagos:', error);
   }

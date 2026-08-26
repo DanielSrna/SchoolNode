@@ -1,6 +1,8 @@
 const User = require('../models/User');
 const { responderError } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
+const { registrarAuditoria } = require('../utils/auditoria');
+
 
 // Controlador de empleados: SOLO orquesta.
 // Todas las operaciones de datos viven en el modelo User.
@@ -33,6 +35,7 @@ const crearEmpleado = async (req, res) => {
   try {
     const empleado = await User.crearEmpleado(req.body);
     logger.exito(`Empleado creado: ${empleado.email}`);
+    await registrarAuditoria(req.usuario, 'crear', 'empleado', empleado._id, { email: empleado.email, rol: empleado.rol });
     res.status(201).json(empleado.toJSON());
   } catch (error) {
     logger.error(`Error creando empleado: ${error.message}`);
@@ -46,6 +49,7 @@ const actualizarEmpleado = async (req, res) => {
     const empleado = await User.obtenerDocumentoActivo(req.params.id);
     await empleado.actualizarDatos(req.body);
     logger.exito(`Empleado actualizado: ${empleado.email}`);
+    await registrarAuditoria(req.usuario, 'actualizar', 'empleado', empleado._id, { email: empleado.email });
     res.json(empleado.toJSON());
   } catch (error) {
     logger.error(`Error actualizando empleado: ${error.message}`);
@@ -59,6 +63,7 @@ const eliminarEmpleado = async (req, res) => {
     const empleado = await User.obtenerDocumentoActivo(req.params.id);
     await empleado.desactivar();
     logger.exito(`Empleado eliminado: ${empleado.email}`);
+    await registrarAuditoria(req.usuario, 'eliminar', 'empleado', empleado._id, { email: empleado.email });
     res.json({ mensaje: 'Empleado eliminado exitosamente' });
   } catch (error) {
     logger.error(`Error eliminando empleado: ${error.message}`);

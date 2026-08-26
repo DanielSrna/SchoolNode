@@ -1,6 +1,8 @@
 const Aula = require('../models/Aula');
 const { responderError } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
+const { registrarAuditoria } = require('../utils/auditoria');
+
 
 // Controlador de aulas: SOLO orquesta.
 // Todas las operaciones de datos viven en el modelo Aula.
@@ -33,6 +35,7 @@ const crearAula = async (req, res) => {
   try {
     const aula = await Aula.crearNueva(req.body);
     logger.exito(`Aula creada: ${aula.numero}`);
+    await registrarAuditoria(req.usuario, 'crear', 'aula', aula._id, { numero: aula.numero });
     res.status(201).json(aula);
   } catch (error) {
     logger.error(`Error creando aula: ${error.message}`);
@@ -46,6 +49,7 @@ const actualizarAula = async (req, res) => {
     const aula = await Aula.obtenerActivaPorId(req.params.id);
     await aula.actualizarDatos(req.body);
     logger.exito(`Aula actualizada: ${aula.numero}`);
+    await registrarAuditoria(req.usuario, 'actualizar', 'aula', aula._id, { numero: aula.numero });
     res.json(aula);
   } catch (error) {
     logger.error(`Error actualizando aula: ${error.message}`);
@@ -59,6 +63,7 @@ const eliminarAula = async (req, res) => {
     const aula = await Aula.obtenerActivaPorId(req.params.id);
     await aula.desactivar();
     logger.exito(`Aula eliminada: ${aula.numero}`);
+    await registrarAuditoria(req.usuario, 'eliminar', 'aula', aula._id, { numero: aula.numero });
     res.json({ mensaje: 'Aula eliminada exitosamente' });
   } catch (error) {
     logger.error(`Error eliminando aula: ${error.message}`);

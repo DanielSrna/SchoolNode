@@ -21,6 +21,7 @@ const facturaRoutes = require('./routes/facturaRoutes');
 const configuracionRoutes = require('./routes/configuracionRoutes');
 const notificacionRoutes = require('./routes/notificacionRoutes');
 const publicoRoutes = require('./routes/publicoRoutes');
+const auditoriaRoutes = require('./routes/auditoriaRoutes');
 
 const app = express();
 
@@ -93,6 +94,7 @@ app.use('/api/pagos', facturaRoutes);
 app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/notificaciones', notificacionRoutes);
 app.use('/api/publico', publicoRoutes);
+app.use('/api/auditoria', auditoriaRoutes);
 
 // Ruta principal - redirigir según estado de autenticación
 app.get('/', (req, res) => {
@@ -110,7 +112,7 @@ app.get('/', (req, res) => {
 });
 
 // Ruta de login
-app.get('/login', (req, res) => {
+app.get('/login', async (req, res) => {
   if (req.usuario) {
     // Ya está autenticado, redirigir
     if (req.usuario.rol === 'admin') {
@@ -119,7 +121,14 @@ app.get('/login', (req, res) => {
       return res.redirect('/estudiantes');
     }
   }
-  res.render('auth/login', { title: 'Iniciar Sesión' });
+  const Configuracion = require('./models/Configuracion');
+  let config = null;
+  try {
+    config = await Configuracion.obtenerGeneral();
+  } catch (error) {
+    logger.error(`Error cargando configuración para login: ${error.message}`);
+  }
+  res.render('auth/login', { title: 'Iniciar Sesión', config });
 });
 
 // Documentación del sistema (pública: accesible desde el login y la ayuda)
@@ -221,6 +230,10 @@ app.get('/ayuda', requireAuth, (req, res) => {
 
 app.get('/notificaciones', requireAuth, (req, res) => {
   res.render('notificaciones', { title: 'Notificaciones' });
+});
+
+app.get('/auditoria', requireAdmin, (req, res) => {
+  res.render('auditoria', { title: 'Auditoría' });
 });
 
 // Manejo de errores 404

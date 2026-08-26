@@ -285,7 +285,7 @@ test('Matrícula: vencida con saldo pasa a moroso al listar', async () => {
   const resLista = await api('/api/matriculas', { cookie: cookieAdmin });
   assert.strictEqual(resLista.status, 200);
   const lista = await resLista.json();
-  const actualizada = lista.find((m) => String(m._id) === String(matricula._id));
+  const actualizada = lista.matriculas.find((m) => String(m._id) === String(matricula._id));
   assert.ok(actualizada);
   assert.strictEqual(actualizada.estado, 'moroso');
 });
@@ -387,7 +387,7 @@ test('Matrícula: una cancelada vencida con saldo NO pasa a moroso', async () =>
   const resLista = await api('/api/matriculas', { cookie: cookieAdmin });
   assert.strictEqual(resLista.status, 200);
   const lista = await resLista.json();
-  const actualizada = lista.find((m) => String(m._id) === String(matricula._id));
+  const actualizada = lista.matriculas.find((m) => String(m._id) === String(matricula._id));
   assert.ok(actualizada);
   assert.strictEqual(actualizada.estado, 'cancelada', 'Una cancelada nunca vuelve a moroso');
 });
@@ -411,7 +411,71 @@ test('Matrícula: lista responde 200 si un estudiante fue eliminado (ref nula)',
   const resLista = await api('/api/matriculas', { cookie: cookieAdmin });
   assert.strictEqual(resLista.status, 200);
   const lista = await resLista.json();
-  const huerfana = lista.find((m) => String(m._id) === String(matricula._id));
+  const huerfana = lista.matriculas.find((m) => String(m._id) === String(matricula._id));
   assert.ok(huerfana, 'La matrícula huérfana debe seguir listada');
   assert.strictEqual(huerfana.estudiante, null);
+});
+
+// ============================================================
+// FILTROS Y PAGINACIÓN (GET /api/matriculas)
+// ============================================================
+
+test('Matrícula: listado paginado devuelve total, pages y currentPage', async () => {
+  const res = await api('/api/matriculas?page=1&limit=5', { cookie: cookieAdmin });
+  assert.strictEqual(res.status, 200);
+  const data = await res.json();
+  assert.ok(Array.isArray(data.matriculas));
+  assert.ok(data.total >= 0);
+  assert.ok(data.pages >= 1);
+  assert.strictEqual(data.currentPage, 1);
+  assert.ok(data.matriculas.length <= 5);
+});
+
+test('Matrícula: filtrar por estado moroso devuelve solo morosas', async () => {
+  const aula = await Aula.crearNueva({ numero: 'FIL1', capacidad: 10 });
+  const estudiante = await Estudiante.crearNuevo({
+    nombre: 'Filtro',
+    apellido: 'Estado',
+    cedula: '800001',
+  });
+  const res = await crearMatriculaApi(estudiante._id, datos.curso._id, aula._id);
+  const creada = await res.json();
+
+  const matricula = await Matricula.findById(creada._id);
+  await matricula.cambiarEstado('moroso');
+
+  const resFiltro = await api('/api/matriculas?estado=moroso', { cookie: cookieAdmin });
+  assert.strictEqual(resFiltro.status, 200);
+  const data = await resFiltro.json();
+  assert.ok(data.matriculas.length > 0);
+  assert.ok(data.matriculas.every((m) => m.estado === 'moroso'));
+});
+
+test('Matrícula: buscar por cédula del estudiante', async () => {
+  const res = await api('/api/matriculas?cedula=800001', { cookie: cookieAdmin });
+  assert.strictEqual(res.status, 200);
+  const data = await res.json();
+  assert.ok(data.matriculas.length >= 1);
+  assert.ok(data.matriculas.every((m) => m.estudiante && m.estudiante.cedula === '800001'));
+});
+
+test('Matrícula: filtrar por curso', async () => {
+  const cursoOtro = await Curso.crearNuevo({
+    nombre: 'Curso Filtro',
+    precio: 150000,
+    duracion: '3 semanas',
+  });
+  const aula = await Aula.crearNueva({ numero: 'FIL2', capacidad: 10 });
+  const estudiante = await Estudiante.crearNuevo({
+    nombre: 'Filtro',
+    apellido: 'Curso',
+    cedula: '800002',
+  });
+  await crearMatriculaApi(estudiante._id, cursoOtro._id, aula._id);
+
+  const res = await api(`/api/matriculas?cursoId=${cursoOtro._id}`, { cookie: cookieAdmin });
+  assert.strictEqual(res.status, 200);
+  const data = await res.json();
+  assert.ok(data.matriculas.length >= 1);
+  assert.ok(data.matriculas.every((m) => String(m.curso._id) === String(cursoOtro._id)));
 });

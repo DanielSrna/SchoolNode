@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title || 'Iniciar Sesión' %> - SchoolNode</title>
+  <title><%= title %> - <%= config && config.nombreInstitucion ? config.nombreInstitucion : 'SchoolNode' %></title>
   <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body class="bg-light">
+<body class="login-page">
+  <button type="button" class="btn btn-outline-secondary" id="btnModoOscuro" title="Cambiar a modo oscuro" aria-label="Cambiar a modo oscuro" style="position: fixed; top: 1rem; right: 1rem; z-index: 1030;"></button>
   <div class="container">
     <div class="row justify-content-center align-items-center min-vh-100">
       <div class="col-11 col-sm-8 col-md-6 col-lg-4">
         <div class="card shadow">
           <div class="card-body p-4">
             <div class="text-center mb-4">
-              <h3 class="card-title">SchoolNode</h3>
+              <h3 class="card-title"><%= config && config.nombreInstitucion ? config.nombreInstitucion : 'SchoolNode' %></h3>
               <p class="text-muted">Iniciar Sesión</p>
             </div>
             
@@ -35,6 +36,46 @@
                 </button>
               </div>
             </form>
+
+            <!-- Formulario de recuperación de contraseña (oculto) -->
+            <form id="recuperacionForm" class="d-none">
+              <div id="pasoRecuperacion1">
+                <div class="mb-3">
+                  <label for="recEmail" class="form-label">Correo Electrónico</label>
+                  <input type="email" class="form-control" id="recEmail" required>
+                </div>
+                <div class="d-grid gap-2">
+                  <button type="button" class="btn btn-primary" id="btnSolicitarCodigo">
+                    Enviar código de recuperación
+                  </button>
+                </div>
+              </div>
+              <div id="pasoRecuperacion2" class="d-none">
+                <div class="mb-3">
+                  <label for="recCodigo" class="form-label">Código de 6 dígitos</label>
+                  <input type="text" class="form-control" id="recCodigo" inputmode="numeric" maxlength="6" required>
+                </div>
+                <div class="mb-3">
+                  <label for="recPassword" class="form-label">Nueva contraseña</label>
+                  <input type="password" class="form-control" id="recPassword" minlength="8" required>
+                  <small class="text-muted">Mínimo 8 caracteres</small>
+                </div>
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-success">Restablecer contraseña</button>
+                </div>
+              </div>
+              <div class="text-center mt-3">
+                <button type="button" class="btn btn-link btn-sm" id="btnVolverLogin">
+                  ← Volver al inicio de sesión
+                </button>
+              </div>
+            </form>
+
+            <div class="text-center mt-3">
+              <button type="button" class="btn btn-link btn-sm" id="btnOlvidePassword">
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
           </div>
         </div>
         
@@ -47,6 +88,7 @@
 
   <script src="/vendor/bootstrap/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
   <script src="/js/main.js"></script>
+  <script src="/js/dark-mode.js"></script>
   <script src="/js/login.js"></script>
   <%- include('../partials/aviso-credenciales') %>
 </body>

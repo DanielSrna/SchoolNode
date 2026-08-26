@@ -160,6 +160,12 @@ const procesarWebhookStripe = async (rawBody, firma) => {
       if (!yaRegistrado) {
         await matricula.agregarPago(parseFloat(monto), 'stripe', session.payment_intent);
         logger.exito(`Pago registrado vía Stripe: ${session.id}`);
+        const { registrarAuditoria } = require('../utils/auditoria');
+        await registrarAuditoria(null, 'pago', 'pago', matricula._id, {
+          monto: parseFloat(monto),
+          metodo: 'stripe',
+          paymentIntent: session.payment_intent,
+        });
         await notificarPagoConfirmado(matriculaId, parseFloat(monto));
       } else {
         logger.proceso(`Webhook duplicado ignorado: ${session.id}`);
@@ -191,20 +197,60 @@ const enviarRecordatorioPago = async (matriculaId) => {
     throw new ErrorAPI('La matrícula no tiene saldo pendiente', 400);
   }
 
+  await enviarCorreoRecordatorio(matricula);
+
+  logger.exito(`Recordatorio de pago enviado a ${estudiante.email} (matrícula ${matriculaId})`);
+  return { enviado: true, para: estudiante.email, saldo, fechaVencimiento: matricula.fechaVencimiento };
+};
+
+// Construye y envía el correo de recordatorio para una matrícula cargada
+// (con estudiante y curso populados).
+const enviarCorreoRecordatorio = async (matricula) => {
   await enviarCorreo({
-    para: estudiante.email,
+    para: matricula.estudiante.email,
     asunto: `SchoolNode - Recordatorio de pago: ${matricula.curso ? matricula.curso.nombre : 'matrícula'}`,
     html: plantillaRecordatorioPago({
-      nombre: estudiante.nombre,
+      nombre: matricula.estudiante.nombre,
       curso: matricula.curso ? matricula.curso.nombre : 'matrícula',
-      saldo,
+      saldo: matricula.saldoPendiente || 0,
       fechaVencimiento: matricula.fechaVencimiento,
       appUrl: process.env.APP_URL,
     }),
   });
+};
 
-  logger.exito(`Recordatorio de pago enviado a ${estudiante.email} (matrícula ${matriculaId})`);
-  return { enviado: true, para: estudiante.email, saldo, fechaVencimiento: matricula.fechaVencimiento };
+// Envía recordatorios masivos a todas las matrículas en los estados indicados
+// con saldo pendiente. Devuelve el resumen (enviadas / sin correo / total).
+const enviarRecordatoriosMasivos = async ({ estados = ['moroso'] } = {}) => {
+  const validos = ['activa', 'vencida', 'moroso', 'cancelada'];
+  const filtroEstados = (Array.isArray(estados) ? estados : [estados]).filter((e) =>
+    validos.includes(e)
+  );
+  if (filtroEstados.length === 0) {
+    throw new ErrorAPI('Estados no válidos', 400);
+  }
+
+  const matriculas = await Matricula.find({
+    estado: { $in: filtroEstados },
+    saldoPendiente: { $gt: 0 },
+  })
+    .populate('estudiante')
+    .populate('curso')
+    .limit(100);
+
+  let enviadas = 0;
+  let sinCorreo = 0;
+  for (const matricula of matriculas) {
+    if (!matricula.estudiante || !matricula.estudiante.email) {
+      sinCorreo++;
+      continue;
+    }
+    await enviarCorreoRecordatorio(matricula);
+    enviadas++;
+  }
+
+  logger.exito(`Recordatorios masivos: ${enviadas} enviados, ${sinCorreo} sin correo, de ${matriculas.length}`);
+  return { enviadas, sinCorreo, total: matriculas.length };
 };
 
 module.exports = {
@@ -214,4 +260,5 @@ module.exports = {
   registrarPagoFisico,
   procesarWebhookStripe,
   enviarRecordatorioPago,
+  enviarRecordatoriosMasivos,
 };

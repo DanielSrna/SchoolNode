@@ -1,5 +1,7 @@
 // Matrículas JavaScript
 let matriculaEditandoId = null;
+let paginaActual = 1;
+let limite = 20;
 
 document.addEventListener('DOMContentLoaded', function() {
   cargarMatriculas();
@@ -10,16 +12,58 @@ document.addEventListener('DOMContentLoaded', function() {
     form.addEventListener('submit', crearMatricula);
   }
 
+  // Filtros
+  const filtroEstado = document.getElementById('filtroEstado');
+  const filtroCurso = document.getElementById('filtroCurso');
+  const filtroCedula = document.getElementById('filtroCedula');
+  if (filtroEstado) filtroEstado.addEventListener('change', () => { paginaActual = 1; cargarMatriculas(); });
+  if (filtroCurso) filtroCurso.addEventListener('change', () => { paginaActual = 1; cargarMatriculas(); });
+  if (filtroCedula) filtroCedula.addEventListener('input', () => { paginaActual = 1; cargarMatriculas(); });
+
+  // El botón de nueva matrícula queda solo para admin
   if (window.esEmpleado) {
-    const btnNueva = document.querySelector('[data-bs-target="#modalNuevaMatricula"]');
+    const btnNueva = document.querySelector('[onclick="abrirNuevaMatricula()"]');
     if (btnNueva) btnNueva.style.display = 'none';
   }
 });
 
+// Abre el modal de nueva matrícula limpio (solo admin)
+function abrirNuevaMatricula() {
+  const modal = document.getElementById('modalNuevaMatricula');
+  const form = document.getElementById('formNuevaMatricula');
+  if (form) form.reset();
+  new bootstrap.Modal(modal).show();
+}
+
+// Limpia los filtros y recarga
+function limpiarFiltros() {
+  document.getElementById('filtroEstado').value = '';
+  document.getElementById('filtroCurso').value = '';
+  document.getElementById('filtroCedula').value = '';
+  paginaActual = 1;
+  cargarMatriculas();
+}
+
+// Cambia de página de la tabla de matrículas
+function cambiarPaginaMatriculas(pagina) {
+  paginaActual = pagina;
+  cargarMatriculas();
+}
+
 async function cargarMatriculas() {
   try {
-    const response = await fetch('/api/matriculas');
-    const matriculas = await response.json();
+    const estado = document.getElementById('filtroEstado').value;
+    const cursoId = document.getElementById('filtroCurso').value;
+    const cedula = document.getElementById('filtroCedula').value.trim();
+
+    const params = new URLSearchParams({ page: paginaActual, limit: limite });
+    if (estado) params.set('estado', estado);
+    if (cursoId) params.set('cursoId', cursoId);
+    if (cedula) params.set('cedula', cedula);
+
+    const response = await fetch(`/api/matriculas?${params}`);
+    const data = await response.json();
+    const matriculas = data.matriculas || [];
 
     // Tolerar referencias rotas (estudiante/curso eliminados)
     const nombreEstudiante = (m) =>
@@ -27,6 +71,7 @@ async function cargarMatriculas() {
     const cedulaEstudiante = (m) => (m.estudiante ? m.estudiante.cedula : '-');
     const nombreCurso = (m) => (m.curso ? m.curso.nombre : 'Curso eliminado');
 
+    // Estadísticas: se calculan sobre la página actual filtrada
     const totalAlumnos = new Set(matriculas.map(m => (m.estudiante ? m.estudiante._id : 'x'))).size;
     const activas = matriculas.filter(m => m.estado === 'activa').length;
     const vencidas = matriculas.filter(m => m.estado === 'vencida' || m.estado === 'moroso').length;
@@ -84,6 +129,23 @@ async function cargarMatriculas() {
     if (matriculas.length === 0) {
       mostrarVacio(tbody, 6, 'No hay matrículas registradas');
     }
+
+    // Paginación
+    const nav = document.getElementById('paginacionMatriculas');
+    if (nav) {
+      nav.innerHTML = '';
+      if (data.pages > 1) {
+        const ul = document.createElement('ul');
+        ul.className = 'pagination';
+        for (let i = 1; i <= data.pages; i++) {
+          const li = document.createElement('li');
+          li.className = `page-item ${i === paginaActual ? 'active' : ''}`;
+          li.innerHTML = `<a class="page-link" href="#" onclick="cambiarPaginaMatriculas(${i}); return false;">${i}</a>`;
+          ul.appendChild(li);
+        }
+        nav.appendChild(ul);
+      }
+    }
   } catch (error) {
     console.error('Error cargando matrículas:', error);
   }
@@ -112,6 +174,17 @@ async function cargarSelects() {
         option.value = curso._id;
         option.textContent = `${curso.nombre} - $${curso.precio.toLocaleString()}`;
         selectCurso.appendChild(option);
+      });
+    }
+
+    // Filtro de curso de la tabla
+    const filtroCurso = document.getElementById('filtroCurso');
+    if (filtroCurso) {
+      cursos.forEach(curso => {
+        const option = document.createElement('option');
+        option.value = curso._id;
+        option.textContent = curso.nombre;
+        filtroCurso.appendChild(option);
       });
     }
 
@@ -248,5 +321,38 @@ async function enviarNotificacion(id) {
   } catch (error) {
     console.error('Error:', error);
     alertaApp('Error de conexión');
+  }
+}
+
+// Envía recordatorios masivos a todas las matrículas morosas/vencidas
+async function notificarMorosos() {
+  if (!(await confirmarApp(
+    '¿Enviar recordatorio de pago por correo a TODOS los estudiantes con matrícula morosa o vencida?',
+    { textoAceptar: 'Enviar a todos', peligroso: false }
+  ))) return;
+
+  const btn = document.getElementById('btnNotificarMorosos');
+  if (btn) btn.disabled = true;
+
+  try {
+    const response = await fetch('/api/matriculas/notificar-masivo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ estados: ['moroso', 'vencida'] }),
+    });
+    const data = await response.json().catch(() => null);
+
+    if (response.ok) {
+      alertaApp(
+        `Recordatorios enviados: ${data.enviadas}\nSin correo registrado: ${data.sinCorreo}\nTotal procesadas: ${data.total}`
+      );
+    } else {
+      alertaApp(data && data.error ? data.error : 'Error al enviar recordatorios');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alertaApp('Error de conexión');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }

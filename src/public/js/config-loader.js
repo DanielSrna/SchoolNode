@@ -31,8 +31,8 @@
         const img = document.createElement('img');
         img.src = config.logoImagen;
         img.alt = 'Logo de la institución';
-        img.style.maxWidth = '80px';
-        img.style.maxHeight = '80px';
+        img.style.maxWidth = '90px';
+        img.style.maxHeight = '90px';
         img.style.objectFit = 'contain';
         img.style.borderRadius = '0.5rem';
         img.style.border = '1px solid rgba(0, 0, 0, 0.1)';
@@ -41,13 +41,13 @@
       } else if (logoIcon) {
         // Restaurar el emoji en la caja original
         logo.innerHTML =
-          '<span id="sidebarLogoIcon" style="font-size: 2.5rem;">' +
+          '<span id="sidebarLogoIcon" style="font-size: 1.6rem; line-height: 1;">' +
           (config.logoEmoji || '🏫') +
           '</span>';
         logo.style.backgroundColor = '';
         logo.style.padding = '';
-        logo.style.width = '80px';
-        logo.style.height = '80px';
+        logo.style.width = '48px';
+        logo.style.height = '48px';
       }
     }
 

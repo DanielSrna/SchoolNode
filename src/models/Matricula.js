@@ -185,22 +185,57 @@ matriculaSchema.methods.cancelar = async function () {
 // MÉTODOS ESTÁTICOS (funciones CRUD de la entidad en la DB)
 // ============================================================
 
-// Lista todas las matrículas con sus relaciones y actualiza vencimientos
-matriculaSchema.statics.listarConDetalles = async function () {
-  const matriculas = await this.find()
-    .populate('estudiante', 'nombre apellido cedula')
-    .populate('curso', 'nombre precio')
-    .populate('aula', 'numero capacidad')
-    .sort({ createdAt: -1 });
+// Lista las matrículas con filtros opcionales (estado, curso, cédula del
+// estudiante) y paginación, actualizando vencimientos (semaforización).
+matriculaSchema.statics.listarConDetalles = async function ({
+  estado,
+  cursoId,
+  cedula,
+  page = 1,
+  limit = 20,
+} = {}) {
+  const filtro = {};
+  if (estado) filtro.estado = estado;
+  if (cursoId) filtro.curso = cursoId;
+
+  // Búsqueda por cédula del estudiante: se resuelven los IDs coincidentes
+  if (cedula) {
+    const Estudiante = mongoose.model('Estudiante');
+    const estudiantes = await Estudiante.find({
+      cedula: { $regex: cedula, $options: 'i' },
+    }).select('_id');
+    filtro.estudiante = { $in: estudiantes.map((e) => e._id) };
+  }
+
+  const pagina = parseInt(page) || 1;
+  const porPagina = Math.min(parseInt(limit) || 20, 100);
+
+  const [matriculas, total] = await Promise.all([
+    this.find(filtro)
+      .populate('estudiante', 'nombre apellido cedula')
+      .populate('curso', 'nombre precio')
+      .populate('aula', 'numero capacidad')
+      .sort({ createdAt: -1 })
+      .skip((pagina - 1) * porPagina)
+      .limit(porPagina),
+    this.countDocuments(filtro),
+  ]);
 
   // Verificar vencimiento de cada matrícula (semaforización automática)
-  return await Promise.all(
+  const conEstados = await Promise.all(
     matriculas.map(async (matricula) => {
       matricula.verificarVencimiento();
       await matricula.save();
       return matricula;
     })
   );
+
+  return {
+    matriculas: conEstados,
+    total,
+    pages: Math.ceil(total / porPagina),
+    currentPage: pagina,
+  };
 };
 
 // Obtiene una matrícula con todas sus relaciones completas, o lanza 404

@@ -371,3 +371,166 @@ test('Recordatorio: matrícula sin saldo pendiente responde 400', async () => {
   assert.strictEqual(res.status, 400);
   assert.match((await res.json()).error, /no tiene saldo pendiente/);
 });
+
+// ============================================================
+// RECUPERACIÓN DE CONTRASEÑA (sin sesión)
+// ============================================================
+
+test('Recuperación: solicitar código responde 200 y envía correo', async () => {
+  const res = await api('/api/auth/solicitar-recuperacion', {
+    method: 'POST',
+    body: { email: 'empleado.nuevo@test.com' },
+  });
+  assert.strictEqual(res.status, 200);
+  assert.match((await res.json()).mensaje, /Si el correo está registrado/);
+
+  const correo = mailer._obtenerUltimoCorreoTest();
+  assert.ok(correo, 'Debe generarse el correo de recuperación');
+  const para = Array.isArray(correo.to) ? correo.to[0].address : correo.to;
+  assert.strictEqual(para, 'empleado.nuevo@test.com');
+  assert.match(correo.subject, /recuperar tu contraseña/);
+});
+
+test('Recuperación: correo inexistente también responde 200 (sin enumeración)', async () => {
+  const res = await api('/api/auth/solicitar-recuperacion', {
+    method: 'POST',
+    body: { email: 'noexiste@test.com' },
+  });
+  assert.strictEqual(res.status, 200);
+  assert.match((await res.json()).mensaje, /Si el correo está registrado/);
+});
+
+test('Recuperación: flujo completo cambia la contraseña y cierra sesiones', async () => {
+  const { codigo } = obtenerCodigoDelCorreo();
+
+  // Código incorrecto → 400
+  const resMal = await api('/api/auth/confirmar-recuperacion', {
+    method: 'POST',
+    body: {
+      email: 'empleado.nuevo@test.com',
+      codigo: codigo === '000000' ? '000001' : '000000',
+      nuevaPassword: 'Recuperada123!',
+    },
+  });
+  assert.strictEqual(resMal.status, 400);
+
+  // Código correcto → 200
+  const resOk = await api('/api/auth/confirmar-recuperacion', {
+    method: 'POST',
+    body: {
+      email: 'empleado.nuevo@test.com',
+      codigo,
+      nuevaPassword: 'Recuperada123!',
+    },
+  });
+  assert.strictEqual(resOk.status, 200);
+  assert.match((await resOk.json()).mensaje, /Contraseña actualizada/);
+
+  // La contraseña vieja ya no sirve y la nueva sí
+  const resVieja = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'empleado.nuevo@test.com', password: 'NuevaClave123!' },
+  });
+  assert.strictEqual(resVieja.status, 401);
+
+  const resNueva = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'empleado.nuevo@test.com', password: 'Recuperada123!' },
+  });
+  assert.strictEqual(resNueva.status, 200);
+});
+
+test('Recuperación: validaciones (email y contraseña corta) → 400', async () => {
+  const resEmail = await api('/api/auth/solicitar-recuperacion', {
+    method: 'POST',
+    body: { email: 'correo-malo' },
+  });
+  assert.strictEqual(resEmail.status, 400);
+
+  const resPass = await api('/api/auth/confirmar-recuperacion', {
+    method: 'POST',
+    body: { email: 'empleado.nuevo@test.com', codigo: '123456', nuevaPassword: 'corta' },
+  });
+  assert.strictEqual(resPass.status, 400);
+});
+
+// ============================================================
+// NOTIFICACIÓN MASIVA DE RECORDATORIOS
+// ============================================================
+
+test('Masivo: envía recordatorios solo a las matrículas morosas/vencidas', async () => {
+  const Estudiante = require('../src/models/Estudiante');
+  const Curso = require('../src/models/Curso');
+  const Aula = require('../src/models/Aula');
+  const Matricula = require('../src/models/Matricula');
+
+  const curso = await Curso.crearNuevo({ nombre: 'Curso Masivo', precio: 200000, duracion: '2 semanas' });
+
+  const crear = async (nombre, email) => {
+    const est = await Estudiante.crearNuevo({
+      nombre,
+      apellido: 'Masivo',
+      cedula: String(Math.floor(Math.random() * 1e8)),
+      email,
+    });
+    const aula = await Aula.crearNueva({ numero: `MAS-${Math.floor(Math.random() * 1e6)}`, capacidad: 5 });
+    return Matricula.crearNueva({ estudianteId: est._id, cursoId: curso._id, aulaId: aula._id });
+  };
+
+  // 2 morosas con correo, 1 morosa sin correo, 1 activa
+  const m1 = await crear('Moroso Uno', 'moroso1@test.com');
+  const m2 = await crear('Moroso Dos', 'moroso2@test.com');
+  const m3 = await crear('Moroso Tres', null);
+  const m4 = await crear('Activa Uno', 'activa@test.com');
+
+  await m1.cambiarEstado('moroso');
+  await m2.cambiarEstado('moroso');
+  await m3.cambiarEstado('moroso');
+
+  const resLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'empleado.nuevo@test.com', password: 'Recuperada123!' },
+  });
+  const cookie = extraerCookies(resLogin);
+
+  const res = await api('/api/matriculas/notificar-masivo', {
+    method: 'POST',
+    cookie,
+    body: { estados: ['moroso', 'vencida'] },
+  });
+  assert.strictEqual(res.status, 200);
+  const resultado = await res.json();
+  assert.strictEqual(resultado.enviadas, 2);
+  assert.strictEqual(resultado.sinCorreo, 1);
+  assert.strictEqual(resultado.total, 3);
+  assert.ok(!resultado.enviadas > 2 || resultado.enviadas === 2);
+
+  // El último correo enviado va a uno de los morosos
+  const correo = mailer._obtenerUltimoCorreoTest();
+  assert.ok(correo);
+  const para = Array.isArray(correo.to) ? correo.to[0].address : correo.to;
+  assert.match(para, /moroso[12]@test.com/);
+});
+
+test('Masivo: estados no válidos responden 400', async () => {
+  const resLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'empleado.nuevo@test.com', password: 'Recuperada123!' },
+  });
+  const cookie = extraerCookies(resLogin);
+
+  const res = await api('/api/matriculas/notificar-masivo', {
+    method: 'POST',
+    cookie,
+    body: { estados: ['inexistente'] },
+  });
+  assert.strictEqual(res.status, 400);
+});
+
+test('Masivo: sin sesión responde 401', async () => {
+  const res = await api('/api/matriculas/notificar-masivo', {
+    method: 'POST',
+    body: { estados: ['moroso'] },
+  });
+  assert.strictEqual(res.status, 401);
+});
