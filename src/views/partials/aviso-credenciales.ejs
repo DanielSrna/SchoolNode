@@ -1,13 +1,24 @@
-<% if (typeof mostrarCredenciales !== 'undefined' && mostrarCredenciales) { %>
-<!-- Aviso flotante con credenciales de prueba (solo en desarrollo) -->
+<!-- Aviso flotante de acceso rápido con credenciales de demostración -->
 <div class="aviso-credenciales" id="avisoCredenciales">
   <button class="cerrar" onclick="document.getElementById('avisoCredenciales').style.display='none'">×</button>
-  <div class="titulo">Credenciales de prueba</div>
+  <div class="titulo">Solo desarrollo</div>
+  <div class="subtitulo">Prueba el login</div>
   <div class="credencial">
     <strong>Admin:</strong> <span>admin@schoolnode.com</span> / <span>Admin123!</span>
   </div>
   <div class="credencial">
     <strong>Empleado:</strong> <span>empleado1@schoolnode.com</span> / <span>Empleado123!</span>
   </div>
+  <div class="subtitulo">Ingresa de inmediato</div>
+  <button class="btn-rapido" onclick="loginRapido()" type="button">
+    Ingresar como Administrador
+  </button>
+  <div class="subtitulo">Documentación</div>
+  <a class="btn-rapido btn-rapido-secundario" href="/documentacion" role="button">
+    Guía de uso y conexión de tecnologías
+  </a>
+  <div class="subtitulo">Matricúlate</div>
+  <a class="btn-rapido btn-rapido-secundario" href="/registro" role="button">
+    Registro de estudiantes y pago en línea
+  </a>
 </div>
-<% } %>

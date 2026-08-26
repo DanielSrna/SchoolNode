@@ -1,6 +1,6 @@
 const stripe = require('../config/stripe');
 const Matricula = require('../models/Matricula');
-const { enviarCorreo, plantillaRecordatorioPago } = require('../config/mailer');
+const { enviarCorreo, plantillaRecordatorioPago, plantillaConfirmacionPago } = require('../config/mailer');
 const { ErrorAPI } = require('../utils/ErrorAPI');
 const logger = require('../utils/logger');
 
@@ -20,7 +20,8 @@ const stripeConfigurado = () => {
 // Crea una sesión de pago para una matrícula.
 // Con Stripe real devuelve la URL de checkout; sin claves, devuelve
 // una URL de simulación para probar el flujo completo sin dinero real.
-const crearSesionPago = async (matriculaId, monto) => {
+// successUrl/cancelUrl opcionales (el flujo público usa páginas propias).
+const crearSesionPago = async (matriculaId, monto, { successUrl, cancelUrl } = {}) => {
   const matricula = await Matricula.findById(matriculaId)
     .populate('estudiante', 'nombre email cedula apellido')
     .populate('curso', 'nombre');
@@ -29,6 +30,9 @@ const crearSesionPago = async (matriculaId, monto) => {
     logger.error(`Matrícula no encontrada: ${matriculaId}`);
     throw new ErrorAPI('Matrícula no encontrada', 404);
   }
+
+  const urlExito = successUrl || `${process.env.APP_URL}/pagos/exito?session_id={CHECKOUT_SESSION_ID}&matricula=${matriculaId}`;
+  const urlCancelar = cancelUrl || `${process.env.APP_URL}/pagos?cancelado=1`;
 
   if (stripeConfigurado()) {
     const session = await stripe.checkout.sessions.create({
@@ -47,8 +51,8 @@ const crearSesionPago = async (matriculaId, monto) => {
         },
       ],
       mode: 'payment',
-      success_url: `${process.env.APP_URL}/pagos/exito?session_id={CHECKOUT_SESSION_ID}&matricula=${matriculaId}`,
-      cancel_url: `${process.env.APP_URL}/pagos?cancelado=1`,
+      success_url: urlExito,
+      cancel_url: urlCancelar,
       metadata: { matriculaId, monto: String(monto) },
     });
 
@@ -80,7 +84,41 @@ const confirmarPagoSimulado = async (matriculaId, monto) => {
   await matricula.agregarPago(parseFloat(monto), 'stripe', `sim_${Date.now()}`);
   logger.exito(`Pago simulado confirmado: matrícula ${matriculaId}, monto $${monto}`);
 
+  await notificarPagoConfirmado(matriculaId, parseFloat(monto));
+
   return matricula;
+};
+
+// Envía al estudiante el correo de confirmación con los próximos pasos.
+// No falla si el estudiante no tiene correo registrado (se omite).
+const notificarPagoConfirmado = async (matriculaId, monto) => {
+  try {
+    const matricula = await Matricula.findById(matriculaId)
+      .populate('estudiante')
+      .populate('curso');
+    const estudiante = matricula && matricula.estudiante;
+    if (!estudiante || !estudiante.email) return;
+
+    const Configuracion = require('../models/Configuracion');
+    const config = await Configuracion.obtenerGeneral().catch(() => null);
+
+    await enviarCorreo({
+      para: estudiante.email,
+      asunto: 'SchoolNode - Confirmación de pago de tu matrícula',
+      html: plantillaConfirmacionPago({
+        nombre: estudiante.nombre,
+        curso: matricula.curso ? matricula.curso.nombre : 'tu curso',
+        montoPagado: monto,
+        saldo: matricula.saldoPendiente || 0,
+        fechaVencimiento: matricula.fechaVencimiento,
+        institucion: config ? config.nombreInstitucion : null,
+        appUrl: process.env.APP_URL,
+      }),
+    });
+    logger.exito(`Confirmación de pago enviada a ${estudiante.email} (matrícula ${matriculaId})`);
+  } catch (error) {
+    logger.error(`Error enviando confirmación de pago: ${error.message}`);
+  }
 };
 
 // Registra un pago en efectivo/transferencia hecho presencialmente
@@ -122,6 +160,7 @@ const procesarWebhookStripe = async (rawBody, firma) => {
       if (!yaRegistrado) {
         await matricula.agregarPago(parseFloat(monto), 'stripe', session.payment_intent);
         logger.exito(`Pago registrado vía Stripe: ${session.id}`);
+        await notificarPagoConfirmado(matriculaId, parseFloat(monto));
       } else {
         logger.proceso(`Webhook duplicado ignorado: ${session.id}`);
       }

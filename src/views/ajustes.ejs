@@ -51,12 +51,21 @@
                     <input type="color" class="form-control form-control-color" id="cfgColor" value="#0d6efd">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label">Logo (Emoji)</label>
-                    <div class="d-flex gap-2 align-items-center">
-                      <span id="logoPreview" style="font-size: 2.5rem;">🏫</span>
-                      <input type="text" class="form-control" id="cfgLogoEmoji" value="🏫" maxlength="2" placeholder="Emoji">
+                    <label class="form-label">Logo de la Institución (Imagen)</label>
+                    <div class="d-flex gap-3 align-items-center">
+                      <div id="logoPreviewBox" class="logo-preview-box">
+                        <span id="logoPreview" style="font-size: 2.5rem;">🏫</span>
+                        <img id="logoPreviewImg" alt="Vista previa del logo" style="display:none; width:100%; height:100%; object-fit:contain; border-radius:0.5rem;">
+                      </div>
+                      <div class="flex-grow-1">
+                        <input type="file" class="form-control" id="cfgLogoArchivo" accept="image/png,image/jpeg,image/webp,image/gif">
+                        <small class="text-muted">PNG, JPG, WEBP o GIF (máx. 3 MB). Al seleccionarlo se guarda y aparece en el menú y en las facturas PDF.</small>
+                        <div class="d-flex gap-2 mt-2">
+                          <button type="button" class="btn btn-sm btn-outline-danger" id="btnQuitarLogo">Quitar Logo</button>
+                        </div>
+                        <input type="hidden" id="cfgLogoImagen">
+                      </div>
                     </div>
-                    <small class="text-muted">Usa un emoji para el logo. Ejemplos: 🏫 🏍️ 🎓 📚 ⚙️</small>
                   </div>
                   <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                 </form>
@@ -106,7 +115,7 @@
               </div>
               <div class="card-body">
                 <div class="alert alert-info">
-                  <strong>Importante:</strong> Cambia las credenciales predeterminadas antes de producción.
+                  <strong>Importante:</strong> Cambia las credenciales predeterminadas antes de producción. Al confirmar el cambio se enviará un correo de notificación a la cuenta del administrador.
                 </div>
                 <form id="formCredenciales">
                   <div class="mb-3">

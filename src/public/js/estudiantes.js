@@ -113,23 +113,23 @@ async function guardarEstudiante(e) {
     });
 
     if (response.ok) {
-      alert(estudianteEditandoId ? 'Estudiante actualizado exitosamente' : 'Estudiante creado exitosamente');
+      alertaApp(estudianteEditandoId ? 'Estudiante actualizado exitosamente' : 'Estudiante creado exitosamente');
       estudianteEditandoId = null;
       location.reload();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al guardar estudiante');
+      alertaApp(error.error || 'Error al guardar estudiante');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
 async function verEstudiante(id) {
   const response = await fetch(`/api/estudiantes/${id}`);
   const est = await response.json();
-  alert(`Estudiante: ${est.nombre} ${est.apellido}\nCédula: ${est.cedula}\nEmail: ${est.email}\nTeléfono: ${est.telefono}`);
+  alertaApp(`Estudiante: ${est.nombre} ${est.apellido}\nCédula: ${est.cedula}\nEmail: ${est.email}\nTeléfono: ${est.telefono}`);
 }
 
 async function editarEstudiante(id) {
@@ -149,7 +149,7 @@ async function editarEstudiante(id) {
     new bootstrap.Modal(document.getElementById('modalEstudiante')).show();
   } catch (error) {
     console.error('Error:', error);
-    alert('Error al cargar estudiante');
+    alertaApp('Error al cargar estudiante');
   }
 }
 
@@ -166,20 +166,20 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 async function eliminarEstudiante(id) {
-  if (!confirm('¿Está seguro de eliminar este estudiante?')) return;
+  if (!(await confirmarApp('¿Está seguro de eliminar este estudiante?'))) return;
 
   try {
     const response = await fetch(`/api/estudiantes/${id}`, { method: 'DELETE' });
     const data = await response.json().catch(() => null);
     if (response.ok) {
-      alert('Estudiante eliminado');
+      alertaApp('Estudiante eliminado');
       cargarEstudiantes();
     } else {
       // Mostrar el motivo real (matrículas activas, sesión, etc.)
-      alert(data && data.error ? data.error : 'Error al eliminar estudiante');
+      alertaApp(data && data.error ? data.error : 'Error al eliminar estudiante');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }

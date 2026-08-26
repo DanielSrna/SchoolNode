@@ -147,15 +147,15 @@ async function crearMatricula(e) {
     });
 
     if (response.ok) {
-      alert('Matrícula creada exitosamente');
+      alertaApp('Matrícula creada exitosamente');
       location.reload();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al crear matrícula');
+      alertaApp(error.error || 'Error al crear matrícula');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -165,7 +165,7 @@ async function verMatricula(id) {
   const estudiante = mat.estudiante
     ? `${mat.estudiante.nombre} ${mat.estudiante.apellido}`
     : 'Estudiante eliminado';
-  alert(`Matrícula: ${estudiante}
+  alertaApp(`Matrícula: ${estudiante}
 Curso: ${mat.curso ? mat.curso.nombre : 'Curso eliminado'}
 Aula: ${mat.aula ? mat.aula.numero : '-'}
 Estado: ${mat.estado}
@@ -179,7 +179,7 @@ async function migrarMatricula(id) {
     const aulasResponse = await fetch('/api/aulas');
     const aulas = await aulasResponse.json();
     const opciones = aulas.map(a => `${a._id}|Aula ${a.numero} (${a.poblacionActual}/${a.capacidad})`).join('\n');
-    const seleccion = prompt(`Seleccione el ID del aula destino:\n\n${opciones}`, '');
+    const seleccion = await solicitarApp(`Seleccione el ID del aula destino:\n\n${opciones}`);
     if (!seleccion) return;
 
     const aulaId = seleccion.split('|')[0].trim();
@@ -190,11 +190,11 @@ async function migrarMatricula(id) {
     });
 
     if (response.ok) {
-      alert('Estudiante migrado exitosamente');
+      alertaApp('Estudiante migrado exitosamente');
       cargarMatriculas();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al migrar');
+      alertaApp(error.error || 'Error al migrar');
     }
   } catch (error) {
     console.error('Error:', error);
@@ -202,7 +202,7 @@ async function migrarMatricula(id) {
 }
 
 async function reactivarMatricula(id) {
-  if (!confirm('¿Reactivar esta matrícula?')) return;
+  if (!(await confirmarApp('¿Reactivar esta matrícula?'))) return;
   try {
     const response = await fetch(`/api/matriculas/${id}`, {
       method: 'PUT',
@@ -210,10 +210,10 @@ async function reactivarMatricula(id) {
       body: JSON.stringify({ estado: 'activa' }),
     });
     if (response.ok) {
-      alert('Matrícula reactivada');
+      alertaApp('Matrícula reactivada');
       cargarMatriculas();
     } else {
-      alert('Error al reactivar');
+      alertaApp('Error al reactivar');
     }
   } catch (error) {
     console.error('Error:', error);
@@ -221,14 +221,14 @@ async function reactivarMatricula(id) {
 }
 
 async function cancelarMatricula(id) {
-  if (!confirm('¿Cancelar esta matrícula?')) return;
+  if (!(await confirmarApp('¿Cancelar esta matrícula?'))) return;
   try {
     const response = await fetch(`/api/matriculas/${id}`, { method: 'DELETE' });
     if (response.ok) {
-      alert('Matrícula cancelada');
+      alertaApp('Matrícula cancelada');
       cargarMatriculas();
     } else {
-      alert('Error al cancelar');
+      alertaApp('Error al cancelar');
     }
   } catch (error) {
     console.error('Error:', error);
@@ -236,17 +236,17 @@ async function cancelarMatricula(id) {
 }
 
 async function enviarNotificacion(id) {
-  if (!confirm('¿Enviar recordatorio de pago por correo al estudiante?')) return;
+  if (!(await confirmarApp('¿Enviar recordatorio de pago por correo al estudiante?'))) return;
   try {
     const response = await fetch(`/api/matriculas/${id}/notificar`, { method: 'POST' });
     const data = await response.json().catch(() => null);
     if (response.ok) {
-      alert(`Recordatorio enviado a ${data.para}`);
+      alertaApp(`Recordatorio enviado a ${data.para}`);
     } else {
-      alert(data && data.error ? data.error : 'Error al enviar recordatorio');
+      alertaApp(data && data.error ? data.error : 'Error al enviar recordatorio');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }

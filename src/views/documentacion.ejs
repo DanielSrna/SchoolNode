@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title || 'Documentación' %> - SchoolNode</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .doc-navegacion {
+      position: sticky;
+      top: 1rem;
+    }
+    .doc-seccion h4 {
+      margin-top: 1.5rem;
+      color: var(--color-primario, #0d6efd);
+    }
+    .doc-paso {
+      margin-bottom: 0.75rem;
+    }
+    .doc-paso-num {
+      display: inline-flex;
+      width: 26px;
+      height: 26px;
+      background: var(--color-primario, #0d6efd);
+      color: #fff;
+      border-radius: 50%;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-right: 0.5rem;
+    }
+    code {
+      background: #f1f3f5;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+    [data-bs-theme="dark"] code {
+      background: #343a40;
+    }
+    .doc-indice a {
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+      <div>
+        <h1 class="h3 mb-0">Documentación de SchoolNode</h1>
+        <small class="text-muted">Guía de uso, flujos principales y conexión de tecnologías</small>
+      </div>
+      <a href="/login" class="btn btn-outline-secondary">← Volver al inicio de sesión</a>
+    </div>
+
+    <div class="row g-4">
+      <!-- Índice -->
+      <div class="col-12 col-lg-3">
+        <div class="card doc-navegacion">
+          <div class="card-body">
+            <h6 class="card-title fw-bold">Contenido</h6>
+            <nav class="nav flex-column doc-indice small">
+              <a class="nav-link py-1" href="#flujo">1. Flujo principal</a>
+              <a class="nav-link py-1" href="#casos">2. Casos de uso comunes</a>
+              <a class="nav-link py-1" href="#tecnologias">3. Conexión de tecnologías</a>
+              <a class="nav-link py-1" href="#despliegue">4. Despliegue</a>
+              <a class="nav-link py-1" href="#pruebas">5. Pruebas y verificación</a>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenido -->
+      <div class="col-12 col-lg-9">
+        <div class="card mb-4">
+          <div class="card-body">
+            <p>SchoolNode es un sistema de gestión de matrículas y control financiero para centros de educación no formal. Esta guía describe el flujo principal del programa, los casos de uso más comunes con sus pasos, y cómo conectar las tecnologías necesarias para poner el proyecto en funcionamiento.</p>
+          </div>
+        </div>
+
+        <!-- ============ 1. FLUJO PRINCIPAL ============ -->
+        <div class="card doc-seccion" id="flujo">
+          <div class="card-header"><h5 class="mb-0">1. Flujo principal del programa</h5></div>
+          <div class="card-body">
+            <div class="doc-paso"><span class="doc-paso-num">1</span><strong>Inicio de sesión:</strong> el administrador o empleado ingresa con su correo y contraseña en la pantalla de inicio. El sistema establece una sesión segura con tokens JWT (access de 15 minutos y refresh de 7 días) en cookies httpOnly.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span><strong>Configuración institucional (solo admin):</strong> desde Ajustes se configuran el nombre de la institución, NIT, ubicación, color primario, logo y parámetros de facturación. Estos datos se aplican en toda la interfaz y en las facturas PDF.</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span><strong>Preparación de la oferta:</strong> se crean los <strong>cursos</strong> (nombre, precio, duración) y las <strong>aulas</strong> (número, capacidad). El sistema calcula la población actual de cada aula en tiempo real.</div>
+            <div class="doc-paso"><span class="doc-paso-num">4</span><strong>Registro de estudiantes:</strong> se capturan los datos del aspirante (nombre, cédula única, email, teléfono) con búsqueda por cédula y paginación.</div>
+            <div class="doc-paso"><span class="doc-paso-num">5</span><strong>Matrícula:</strong> se vincula estudiante + curso + aula. El sistema valida las reglas de negocio: el estudiante no puede tener otra matrícula activa, el curso debe estar activo y el aula debe tener cupo. El saldo inicial es el precio del curso y la matrícula tiene 7 días de plazo para pagar.</div>
+            <div class="doc-paso"><span class="doc-paso-num">6</span><strong>Recaudo:</strong> el pago puede ser <strong>físico</strong> (registrado por el personal) o <strong>en línea</strong> (a través de la pasarela Stripe, con acreditación automática mediante webhook). Cada pago actualiza el total pagado y el saldo pendiente.</div>
+            <div class="doc-paso"><span class="doc-paso-num">7</span><strong>Semaforización:</strong> al listar las matrículas, el sistema verifica las fechas de vencimiento y marca automáticamente como <em>morosas</em> las vencidas con saldo, mostrando el estado con colores (activa/vencida/morosa/cancelada).</div>
+            <div class="doc-paso"><span class="doc-paso-num">8</span><strong>Facturación:</strong> desde el módulo de pagos se generan facturas de pago total o recibos de aporte en PDF con la identidad institucional.</div>
+            <div class="doc-paso"><span class="doc-paso-num">9</span><strong>Comunicación:</strong> los empleados envían notificaciones internas al administrador, y se pueden enviar recordatorios de pago por correo al estudiante.</div>
+          </div>
+        </div>
+
+        <!-- ============ 2. CASOS DE USO ============ -->
+        <div class="card doc-seccion" id="casos">
+          <div class="card-header"><h5 class="mb-0">2. Casos de uso comunes y sus flujos</h5></div>
+          <div class="card-body">
+            <h4>Registrar un estudiante</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Estudiantes → Nuevo Estudiante</strong>.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>Diligenciar nombre, apellido, cédula y datos de contacto.</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span>Guardar. Si la cédula ya existe, el sistema lo rechaza con un mensaje claro.</div>
+
+            <h4>Crear una matrícula</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Matrículas → Nueva Matrícula</strong>.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>Seleccionar estudiante, curso y aula (se muestra la ocupación de cada aula).</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span>Guardar. El saldo inicial queda en el precio del curso y el estudiante tiene 7 días para pagar.</div>
+            <div class="doc-paso"><span class="doc-paso-num">4</span>Si el aula está llena o el estudiante ya tiene matrícula activa, el sistema lo rechaza.</div>
+
+            <h4>Registrar un pago físico</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Pagos → Pago Físico</strong> en la matrícula correspondiente.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>Ingresar el monto (parcial o total).</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span>El sistema actualiza el total pagado, el saldo pendiente y, si el saldo llega a cero, la matrícula queda activa.</div>
+
+            <h4>Realizar un pago en línea</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Pagos → Pagar con Stripe</strong> en la matrícula.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>Ingresar el monto y confirmar; el sistema abre la pasarela de pago.</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span>Al completarse, el webhook notifica al sistema y el pago se acredita automáticamente (sin intervención humana y sin duplicados).</div>
+            <div class="doc-paso"><span class="doc-paso-num">4</span>Con claves de prueba, el sistema opera en modo simulación.</div>
+
+            <h4>Generar una factura PDF</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Pagos</strong> y elegir <strong>Factura Total</strong> o <strong>Factura Aporte</strong>.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>El PDF se descarga con los datos de la institución, del estudiante y el detalle de pagos.</div>
+
+            <h4>Enviar un recordatorio de pago</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Matrículas → Notificar</strong> en la matrícula.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>El sistema envía un correo al estudiante con el saldo pendiente y la fecha de vencimiento.</div>
+
+            <h4>Enviar una notificación al administrador (empleados)</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Ir a <strong>Notificaciones → Notificar al Administrador</strong>.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>Escribir asunto y mensaje; el administrador lo verá en su campana con el contador de no leídas.</div>
+
+            <h4>Cambiar credenciales de acceso</h4>
+            <div class="doc-paso"><span class="doc-paso-num">1</span>Clic en <strong>Mi Usuario</strong> (arriba a la derecha).</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span>Elegir cambiar correo o contraseña; el sistema envía un código de 6 dígitos por correo.</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span>Ingresar el código para confirmar el cambio.</div>
+          </div>
+        </div>
+
+        <!-- ============ 3. TECNOLOGÍAS ============ -->
+        <div class="card doc-seccion" id="tecnologias">
+          <div class="card-header"><h5 class="mb-0">3. Conexión de las tecnologías</h5></div>
+          <div class="card-body">
+            <h4>Requisitos previos</h4>
+            <ul>
+              <li>Node.js <strong>v20+</strong> y npm</li>
+              <li>MongoDB Atlas (base de datos en la nube) o MongoDB local</li>
+              <li>Cuenta de <strong>Stripe</strong> (modo test para desarrollo)</li>
+              <li>Cuenta <strong>Gmail</strong> con contraseña de aplicación (para el envío de correos)</li>
+              <li>Docker (opcional, para contenedores)</li>
+            </ul>
+
+            <h4>Paso 1: Instalar dependencias</h4>
+            <p>Clonar el repositorio y ejecutar <code>npm install</code>.</p>
+
+            <h4>Paso 2: Configurar el archivo .env</h4>
+            <p>Copiar <code>.env.example</code> a <code>.env</code> y completar cada variable:</p>
+            <ul>
+              <li><code>MONGODB_URI</code> — cadena de conexión de MongoDB Atlas (Sección Database → Connect → Drivers).</li>
+              <li><code>JWT_SECRET</code> y <code>JWT_REFRESH_SECRET</code> — claves secretas largas y aleatorias para firmar los tokens.</li>
+              <li><code>STRIPE_SECRET_KEY</code> y <code>STRIPE_PUBLISHABLE_KEY</code> — claves del panel de Stripe (Developers → API keys).</li>
+              <li><code>STRIPE_WEBHOOK_SECRET</code> — secreto del endpoint de webhook de Stripe (Developers → Webhooks).</li>
+              <li><code>EMAIL_USER</code> y <code>EMAIL_APP_PASSWORD</code> — cuenta Gmail y contraseña de aplicación (Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicación).</li>
+              <li><code>APP_URL</code> — URL pública de la aplicación (para los callbacks de Stripe y los enlaces de los correos).</li>
+              <li><code>NODE_ENV</code> — <code>development</code> para local, <code>production</code> para el despliegue.</li>
+            </ul>
+
+            <h4>Paso 3: Conectar MongoDB Atlas</h4>
+            <ul>
+              <li>Crear un clúster gratuito (M0) en Atlas.</li>
+              <li>Crear un usuario de base de datos y agregar la IP actual (o 0.0.0.0/0 para acceso general).</li>
+              <li>Pegar la cadena de conexión en <code>MONGODB_URI</code>.</li>
+            </ul>
+
+            <h4>Paso 4: Conectar Stripe</h4>
+            <ul>
+              <li>Crear la cuenta y activar el modo test en el panel.</li>
+              <li>Copiar las claves <code>sk_test_...</code> y <code>pk_test_...</code> al <code>.env</code>.</li>
+              <li>Configurar un webhook con el endpoint <code>https://TU_DOMINIO/api/pagos/webhook/stripe</code> y el evento <code>checkout.session.completed</code>.</li>
+              <li>Copiar el webhook secret (<code>whsec_...</code>) al <code>.env</code>.</li>
+              <li>Con claves placeholder (que contengan "replace" o "change"), el sistema opera en modo simulación sin dinero real.</li>
+            </ul>
+
+            <h4>Paso 5: Conectar el correo Gmail</h4>
+            <ul>
+              <li>Activar la verificación en 2 pasos en la cuenta de Gmail.</li>
+              <li>Crear una contraseña de aplicación en <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.</li>
+              <li>Poner el correo en <code>EMAIL_USER</code> y la contraseña de aplicación en <code>EMAIL_APP_PASSWORD</code>.</li>
+            </ul>
+
+            <h4>Paso 6: Iniciar el proyecto</h4>
+            <p>Ejecutar <code>npm run seed</code> (datos de demostración, opcional) y luego <code>npm run dev</code>. La aplicación queda disponible en <code>http://localhost:3000</code>.</p>
+          </div>
+        </div>
+
+        <!-- ============ 4. DESPLIEGUE ============ -->
+        <div class="card doc-seccion" id="despliegue">
+          <div class="card-header"><h5 class="mb-0">4. Despliegue</h5></div>
+          <div class="card-body">
+            <div class="doc-paso"><span class="doc-paso-num">1</span><strong>Con Docker:</strong> <code>docker-compose up -d</code> construye y levanta la aplicación con su configuración.</div>
+            <div class="doc-paso"><span class="doc-paso-num">2</span><strong>En la nube (Render):</strong> conectar el repositorio de GitHub, indicar el comando de inicio <code>npm start</code> y definir las variables de entorno en el panel (mismas del <code>.env</code>).</div>
+            <div class="doc-paso"><span class="doc-paso-num">3</span><strong>Webhook de Stripe en producción:</strong> registrar el endpoint público de la aplicación y actualizar <code>STRIPE_WEBHOOK_SECRET</code>.</div>
+            <div class="doc-paso"><span class="doc-paso-num">4</span><strong>Modo producción:</strong> con <code>NODE_ENV=production</code> las cookies de sesión son seguras (HTTPS) y las credenciales de prueba se ocultan de la interfaz.</div>
+          </div>
+        </div>
+
+        <!-- ============ 5. PRUEBAS ============ -->
+        <div class="card doc-seccion" id="pruebas">
+          <div class="card-header"><h5 class="mb-0">5. Pruebas y verificación</h5></div>
+          <div class="card-body">
+            <p>El proyecto incluye una suite de <strong>135 pruebas automatizadas</strong> (unitarias e integración) con el runner nativo de Node:</p>
+            <ul>
+              <li><code>npm test</code> — ejecuta las 135 pruebas (requiere MongoDB local en <code>127.0.0.1:27017</code>).</li>
+              <li><code>npm run check:frontend</code> — verifica que los estilos, los recursos y las firmas SRI se sirvan correctamente.</li>
+              <li><code>npm run check:correos</code> — envía correos reales de verificación al destino configurado (<code>CORREO_DESTINO=... npm run check:correos</code>).</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+</body>
+</html>

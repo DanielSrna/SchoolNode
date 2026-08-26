@@ -21,7 +21,11 @@ async function cargarInfoUsuario() {
 
 // Pide el código recibido por correo y lo envía al servidor para confirmar
 async function confirmarConCodigo() {
-  const codigo = prompt('Ingresa el código de 6 dígitos que llegó a tu correo:');
+  const codigo = await solicitarApp(
+    'Ingresa el código de 6 dígitos que llegó a tu correo:',
+    '',
+    { placeholder: '000000', soloNumeros: true }
+  );
   if (!codigo) return false;
 
   const response = await fetch('/api/auth/confirmar-cambio', {
@@ -32,7 +36,7 @@ async function confirmarConCodigo() {
 
   const data = await response.json();
   if (response.ok) {
-    alert(data.mensaje);
+    alertaApp(data.mensaje);
     if (data.cerrarSesion) {
       window.location.href = '/login';
       return true;
@@ -41,7 +45,7 @@ async function confirmarConCodigo() {
     return true;
   }
 
-  alert(data.error || (data.errores && data.errores[0].msg) || 'Código inválido');
+  alertaApp(data.error || (data.errores && data.errores[0].msg) || 'Código inválido');
   return false;
 }
 
@@ -49,11 +53,11 @@ async function cambiarEmail() {
   const nuevoEmail = document.getElementById('nuevoEmail').value.trim();
 
   if (!nuevoEmail || !nuevoEmail.includes('@')) {
-    alert('Por favor ingresa un correo válido');
+    alertaApp('Por favor ingresa un correo válido');
     return;
   }
 
-  if (!confirm(`¿Enviar código de verificación a "${nuevoEmail}"?`)) {
+  if (!(await confirmarApp(`¿Enviar código de verificación a "${nuevoEmail}"?`))) {
     return;
   }
 
@@ -66,16 +70,16 @@ async function cambiarEmail() {
 
     const data = await response.json();
     if (response.ok) {
-      alert(data.mensaje);
+      alertaApp(data.mensaje);
       if (await confirmarConCodigo()) {
         document.getElementById('nuevoEmail').value = '';
       }
     } else {
-      alert(data.error || (data.errores && data.errores[0].msg) || 'Error al solicitar el cambio');
+      alertaApp(data.error || (data.errores && data.errores[0].msg) || 'Error al solicitar el cambio');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -84,15 +88,15 @@ async function cambiarPassword() {
   const nuevaPassword = document.getElementById('nuevaPassword').value;
 
   if (!passwordActual) {
-    alert('Ingresa tu contraseña actual');
+    alertaApp('Ingresa tu contraseña actual');
     return;
   }
   if (!nuevaPassword || nuevaPassword.length < 8) {
-    alert('La nueva contraseña debe tener al menos 8 caracteres');
+    alertaApp('La nueva contraseña debe tener al menos 8 caracteres');
     return;
   }
 
-  if (!confirm('¿Enviar código de verificación a tu correo actual?')) {
+  if (!(await confirmarApp('¿Enviar código de verificación a tu correo actual?'))) {
     return;
   }
 
@@ -105,16 +109,16 @@ async function cambiarPassword() {
 
     const data = await response.json();
     if (response.ok) {
-      alert(data.mensaje);
+      alertaApp(data.mensaje);
       if (await confirmarConCodigo()) {
         document.getElementById('passwordActual').value = '';
         document.getElementById('nuevaPassword').value = '';
       }
     } else {
-      alert(data.error || (data.errores && data.errores[0].msg) || 'Error al solicitar el cambio');
+      alertaApp(data.error || (data.errores && data.errores[0].msg) || 'Error al solicitar el cambio');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }

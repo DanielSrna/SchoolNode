@@ -10,3 +10,10 @@ coverage/
 .vscode/
 .idea/
 presentacion-esquema.txt
+
+# Documentos de trabajo local (no van al repositorio)
+documentacion-entidades.txt
+Revisión_Proyecto_Grado.txt
+SchoolNode_DanielSerna.md
+Secciones nuevas.md
+Validación_Motos_BSA_la_23.md

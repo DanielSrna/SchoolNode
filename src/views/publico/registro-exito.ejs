@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pago Exitoso - SchoolNode</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <div class="container py-5" style="max-width: 560px;">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div style="width: 72px; height: 72px; border-radius: 50%; background: #d1e7dd; color: #198754; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; margin: 0 auto 1rem;">
+            ✓
+          </div>
+          <h4 class="mb-2">¡Pago exitoso!</h4>
+          <p class="text-muted mb-0">
+            Tu pago fue acreditado correctamente y tu matrícula quedó activa.
+            Tu cupo está garantizado.
+          </p>
+        </div>
+
+        <div class="alert alert-success small text-center" id="matriculaInfo" style="display:none;">
+          Número de matrícula: <strong id="matriculaId"></strong>
+        </div>
+
+        <h6 class="fw-bold text-primary mb-3">Lo que sigue:</h6>
+        <ol class="mb-4" style="line-height: 2;">
+          <li><strong>Revisa tu correo:</strong> te enviamos una confirmación de pago con el detalle de tu matrícula y los próximos pasos.</li>
+          <li><strong>Acércate a la institución</strong> presentando tu cédula para recibir información adicional sobre tu curso (horarios, materiales y requisitos de ingreso).</li>
+          <li><strong>Conserva este correo</strong> como comprobante de tu pago.</li>
+          <li>Si pagaste de forma parcial o tienes saldo pendiente, recuerda completarlo antes de la fecha de vencimiento de tu matrícula.</li>
+        </ol>
+
+        <div class="d-grid gap-2">
+          <a href="/registro" class="btn btn-primary">Volver al registro</a>
+          <a href="/" class="btn btn-outline-secondary">Ir al inicio</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Mostrar el número de matrícula si viene en la URL (?matricula=...)
+    const params = new URLSearchParams(window.location.search);
+    const matricula = params.get('matricula');
+    if (matricula) {
+      document.getElementById('matriculaId').textContent = matricula;
+      document.getElementById('matriculaInfo').style.display = 'block';
+    }
+  </script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+</body>
+</html>

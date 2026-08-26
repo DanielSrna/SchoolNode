@@ -85,15 +85,15 @@ async function registrarPagoFisico(e) {
     });
 
     if (response.ok) {
-      alert('Pago físico registrado exitosamente');
+      alertaApp('Pago físico registrado exitosamente');
       location.reload();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al registrar pago');
+      alertaApp(error.error || 'Error al registrar pago');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -106,28 +106,29 @@ function abrirPagoFisico(matriculaId, saldoPendiente) {
 
 async function pagoStripe(matriculaId, faltante) {
   if (faltante <= 0) {
-    alert('No hay saldo pendiente para pagar');
+    alertaApp('No hay saldo pendiente para pagar');
     return;
   }
 
-  const montoStr = prompt(
+  const montoStr = await solicitarApp(
     `¿Cuánto va a pagar?\n\nSaldo pendiente: $${faltante.toLocaleString('es-CO')}\n\nIngrese el monto (o deje vacío para pagar el total):`,
-    faltante.toString()
+    faltante.toString(),
+    { titulo: 'Pagar con Stripe', soloNumeros: true }
   );
 
   if (montoStr === null) return; // Canceló
 
   const monto = parseInt(montoStr);
   if (isNaN(monto) || monto <= 0) {
-    alert('Monto inválido');
+    alertaApp('Monto inválido');
     return;
   }
   if (monto > faltante) {
-    alert(`El monto no puede ser mayor al saldo pendiente ($${faltante.toLocaleString('es-CO')})`);
+    alertaApp(`El monto no puede ser mayor al saldo pendiente ($${faltante.toLocaleString('es-CO')})`);
     return;
   }
 
-  if (!confirm(`¿Iniciar pago de $${monto.toLocaleString('es-CO')} con Stripe?`)) return;
+  if (!(await confirmarApp(`¿Iniciar pago de $${monto.toLocaleString('es-CO')} con Stripe?`))) return;
 
   try {
     const response = await fetch('/api/pagos/crear-sesion', {
@@ -142,34 +143,35 @@ async function pagoStripe(matriculaId, faltante) {
     if (response.ok) {
       window.location.href = data.url;
     } else {
-      alert(data.error || 'Error al crear sesión de pago');
+      alertaApp(data.error || 'Error al crear sesión de pago');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
 async function facturarAporte(matriculaId, faltante) {
   if (faltante <= 0) {
-    alert('Esta matrícula ya está totalmente pagada');
+    alertaApp('Esta matrícula ya está totalmente pagada');
     return;
   }
 
-  const montoStr = prompt(
+  const montoStr = await solicitarApp(
     `¿De cuánto es el aporte que va a facturar?\n\nSaldo pendiente: $${faltante.toLocaleString('es-CO')}\n\nIngrese el monto del aporte:`,
-    faltante.toString()
+    faltante.toString(),
+    { titulo: 'Factura de aporte', soloNumeros: true }
   );
 
   if (montoStr === null) return;
 
   const monto = parseInt(montoStr);
   if (isNaN(monto) || monto <= 0) {
-    alert('Monto inválido');
+    alertaApp('Monto inválido');
     return;
   }
   if (monto > faltante) {
-    alert(`El monto no puede ser mayor al saldo pendiente ($${faltante.toLocaleString('es-CO')})`);
+    alertaApp(`El monto no puede ser mayor al saldo pendiente ($${faltante.toLocaleString('es-CO')})`);
     return;
   }
 
@@ -188,16 +190,16 @@ async function facturarAporte(matriculaId, faltante) {
       setTimeout(() => location.reload(), 1000);
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al registrar aporte');
+      alertaApp(error.error || 'Error al registrar aporte');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
 async function cancelarDeuda(matriculaId) {
-  if (!confirm('¿Está seguro de cancelar esta deuda? Esta acción no se puede deshacer.')) return;
+  if (!(await confirmarApp('¿Está seguro de cancelar esta deuda? Esta acción no se puede deshacer.'))) return;
   try {
     const response = await fetch(`/api/matriculas/${matriculaId}`, {
       method: 'PUT',
@@ -206,10 +208,10 @@ async function cancelarDeuda(matriculaId) {
       body: JSON.stringify({ estado: 'cancelada' }),
     });
     if (response.ok) {
-      alert('Deuda cancelada');
+      alertaApp('Deuda cancelada');
       cargarPagos();
     } else {
-      alert('Error al cancelar deuda');
+      alertaApp('Error al cancelar deuda');
     }
   } catch (error) {
     console.error('Error:', error);

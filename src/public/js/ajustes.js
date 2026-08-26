@@ -4,11 +4,30 @@ document.addEventListener('DOMContentLoaded', function() {
   cargarEstadisticas();
   cargarInfoAdmin();
 
-  // Preview del logo al escribir
-  const inputLogo = document.getElementById('cfgLogoEmoji');
-  if (inputLogo) {
-    inputLogo.addEventListener('input', function() {
-      document.getElementById('logoPreview').textContent = this.value || '🏫';
+  // Subida del logo: al seleccionar el archivo se guarda de inmediato
+  const archivoLogo = document.getElementById('cfgLogoArchivo');
+  const btnQuitar = document.getElementById('btnQuitarLogo');
+
+  if (archivoLogo) {
+    archivoLogo.addEventListener('change', function() {
+      const archivo = archivoLogo.files[0];
+      if (!archivo) return;
+      if (archivo.size > 3 * 1024 * 1024) {
+        alertaApp('La imagen es muy grande. Máximo 3 MB.');
+        archivoLogo.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        guardarLogo(e.target.result);
+      };
+      reader.readAsDataURL(archivo);
+    });
+  }
+
+  if (btnQuitar) {
+    btnQuitar.addEventListener('click', function() {
+      guardarLogo('');
     });
   }
 
@@ -16,6 +35,82 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('formConfigFacturacion').addEventListener('submit', guardarConfigFacturacion);
   document.getElementById('formCredenciales').addEventListener('submit', cambiarCredenciales);
 });
+
+// Guarda el logo (o lo quita con '') y actualiza la vista previa
+async function guardarLogo(dataUri) {
+  try {
+    const response = await fetch('/api/configuracion', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ logoImagen: dataUri }),
+    });
+
+    if (response.ok) {
+      const config = await response.json();
+      document.getElementById('cfgLogoImagen').value = config.logoImagen || '';
+      const inputArchivo = document.getElementById('cfgLogoArchivo');
+      if (inputArchivo) inputArchivo.value = '';
+      mostrarPreviewLogo(config.logoImagen || '');
+      actualizarLogoSidebar(config.logoImagen, config.logoEmoji);
+      // Invalidar la caché de configuración para que todas las páginas vean el cambio
+      try {
+        sessionStorage.removeItem('schoolnode-config');
+      } catch (error) { /* sin almacenamiento */ }
+      alertaApp(
+        config.logoImagen
+          ? 'Logo actualizado correctamente'
+          : 'Logo eliminado. Se usará el emoji por defecto.'
+      );
+    } else {
+      const err = await response.json();
+      alertaApp(err.error || 'Error al guardar el logo');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alertaApp('Error de conexión');
+  }
+}
+
+// Muestra la imagen en el cuadro de vista previa (o el emoji si no hay imagen)
+function mostrarPreviewLogo(dataUri) {
+  const span = document.getElementById('logoPreview');
+  const img = document.getElementById('logoPreviewImg');
+  if (dataUri) {
+    span.style.display = 'none';
+    img.src = dataUri;
+    img.style.display = 'block';
+  } else {
+    img.style.display = 'none';
+    img.src = '';
+    span.style.display = 'inline';
+  }
+}
+
+// Actualiza el logo del sidebar al instante (sin recargar la página)
+function actualizarLogoSidebar(dataUri, emoji) {
+  const logo = document.getElementById('sidebarLogo');
+  if (!logo) return;
+  if (dataUri) {
+    logo.innerHTML = '';
+    logo.style.backgroundColor = 'transparent';
+    logo.style.padding = '0';
+    logo.style.width = 'auto';
+    logo.style.height = 'auto';
+    const img = document.createElement('img');
+    img.src = dataUri;
+    img.alt = 'Logo de la institución';
+    img.style.cssText =
+      'max-width:80px;max-height:80px;object-fit:contain;border-radius:0.5rem;border:1px solid rgba(0,0,0,0.1);display:block;';
+    logo.appendChild(img);
+  } else {
+    logo.innerHTML = '<span id="sidebarLogoIcon" style="font-size: 2.5rem;">' + (emoji || '🏫') + '</span>';
+    logo.style.backgroundColor = '';
+    logo.style.padding = '';
+    logo.style.width = '80px';
+    logo.style.height = '80px';
+  }
+}
 
 async function cargarConfiguracion() {
   try {
@@ -28,8 +123,14 @@ async function cargarConfiguracion() {
     document.getElementById('cfgTelefono').value = config.telefono || '';
     document.getElementById('cfgEmail').value = config.email || '';
     document.getElementById('cfgColor').value = config.colorPrimario || '#0d6efd';
-    document.getElementById('cfgLogoEmoji').value = config.logoEmoji || '🏫';
-    document.getElementById('logoPreview').textContent = config.logoEmoji || '🏫';
+
+    // Logo: imagen subida o emoji por defecto
+    if (config.logoImagen) {
+      document.getElementById('cfgLogoImagen').value = config.logoImagen;
+      mostrarPreviewLogo(config.logoImagen);
+    } else {
+      document.getElementById('logoPreview').textContent = config.logoEmoji || '🏫';
+    }
 
     if (config.facturacion) {
       document.getElementById('cfgPrefijo').value = config.facturacion.prefijoFactura || 'FAC';
@@ -80,7 +181,7 @@ async function guardarConfigGeneral(e) {
     telefono: document.getElementById('cfgTelefono').value,
     email: document.getElementById('cfgEmail').value,
     colorPrimario: document.getElementById('cfgColor').value,
-    logoEmoji: document.getElementById('cfgLogoEmoji').value || '🏫',
+    logoImagen: document.getElementById('cfgLogoImagen').value,
   };
 
   try {
@@ -92,16 +193,20 @@ async function guardarConfigGeneral(e) {
     });
 
     if (response.ok) {
-      alert('Configuración guardada exitosamente. Recargando para aplicar cambios...');
+      // Invalidar la caché de configuración antes de recargar
+      try {
+        sessionStorage.removeItem('schoolnode-config');
+      } catch (error) { /* sin almacenamiento */ }
+      alertaApp('Configuración guardada exitosamente. Recargando para aplicar cambios...');
       // Recargar la página para que se apliquen los cambios en el header
       setTimeout(() => location.reload(), 800);
     } else {
       const err = await response.json();
-      alert(err.error || 'Error al guardar');
+      alertaApp(err.error || 'Error al guardar');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -125,14 +230,14 @@ async function guardarConfigFacturacion(e) {
     });
 
     if (response.ok) {
-      alert('Configuración de facturación guardada');
+      alertaApp('Configuración de facturación guardada');
     } else {
       const err = await response.json();
-      alert(err.error || 'Error al guardar');
+      alertaApp(err.error || 'Error al guardar');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -142,11 +247,11 @@ async function cambiarCredenciales(e) {
   const nuevaPassword = document.getElementById('adminNuevaPassword').value;
 
   if (!nuevoEmail && !nuevaPassword) {
-    alert('Ingresa al menos un cambio (email o contraseña)');
+    alertaApp('Ingresa al menos un cambio (email o contraseña)');
     return;
   }
 
-  if (!confirm('¿Confirmar cambio de credenciales?')) return;
+  if (!(await confirmarApp('¿Confirmar cambio de credenciales?'))) return;
 
   try {
     const response = await fetch('/api/configuracion/cambiar-credenciales', {
@@ -157,16 +262,16 @@ async function cambiarCredenciales(e) {
     });
 
     if (response.ok) {
-      alert('Credenciales actualizadas. Vuelve a iniciar sesión.');
+      alertaApp('Credenciales actualizadas. Vuelve a iniciar sesión.');
       setTimeout(() => {
         window.location.href = '/api/auth/logout';
       }, 1500);
     } else {
       const err = await response.json();
-      alert(err.error || 'Error al cambiar credenciales');
+      alertaApp(err.error || 'Error al cambiar credenciales');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }

@@ -8,6 +8,7 @@
 //   1. Código de cambio de contraseña (al correo actual)
 //   2. Código de cambio de email (al NUEVO correo)
 //   3. Recordatorio de pago al estudiante (cercanía de vencimiento)
+//   4. Notificación de cambio de credenciales del administrador
 //
 // Uso: npm run check:correos
 // ============================================================
@@ -148,6 +149,53 @@ const login = async (base, email, password) => {
       ok(`3. Recordatorio de pago -> ${data.para} (HTTP 200, saldo $${data.saldo})`);
     } else {
       fail(`3. Recordatorio de pago falló: HTTP ${res3.status} ${await res3.text()}`);
+    }
+
+    // ============ FLUJO 4: Cambio de credenciales del admin ============
+    // Un admin cambia su correo y recibe la notificación en el correo destino
+    await User.crearEmpleado({
+      email: 'admin.cambios@test.local',
+      password: 'Password123!',
+      nombre: 'Admin Cambios',
+      rol: 'admin',
+    });
+    const cookie4 = await login(base, 'admin.cambios@test.local', 'Password123!');
+    const res4 = await api(base, '/api/configuracion/cambiar-credenciales', {
+      method: 'POST',
+      cookie: cookie4,
+      body: { nuevoEmail: DESTINO, nuevaPassword: 'NuevaClave999!' },
+    });
+    if (res4.status === 200) {
+      ok(`4. Notificación de cambio de credenciales -> ${DESTINO} (HTTP 200)`);
+    } else {
+      fail(`4. Cambio de credenciales falló: HTTP ${res4.status} ${await res4.text()}`);
+    }
+
+    // ============ FLUJO 5: Confirmación de pago ============
+    // Registro público + pago simulado → correo de confirmación con próximos pasos
+    const resReg = await api(base, '/api/publico/registro', {
+      method: 'POST',
+      body: {
+        nombre: 'Estudiante',
+        apellido: 'Pago Confirmado',
+        cedula: '777000999',
+        email: DESTINO,
+        cursoId: String(curso._id),
+      },
+    });
+    const reg = await resReg.json();
+    if (resReg.status === 201) {
+      const res5 = await api(base, '/api/publico/confirmar-simulacion', {
+        method: 'POST',
+        body: { matriculaId: reg.matriculaId },
+      });
+      if (res5.status === 200) {
+        ok(`5. Confirmación de pago con próximos pasos -> ${DESTINO} (HTTP 200)`);
+      } else {
+        fail(`5. Confirmación de pago falló: HTTP ${res5.status} ${await res5.text()}`);
+      }
+    } else {
+      fail(`5. Registro público falló: HTTP ${resReg.status} ${await resReg.text()}`);
     }
   } catch (error) {
     fail('Error general: ' + error.message);

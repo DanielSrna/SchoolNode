@@ -54,10 +54,27 @@ const generarFacturaPDF = async (tipo, matriculaId, res) => {
   const negrita = () => doc.font('Helvetica-Bold');
 
   // ---------- Cabecera: institución (izquierda) + factura (derecha) ----------
-  negrita().fillColor(colorPrimario).fontSize(20).text(config.nombreInstitucion, MARGEN, 50);
+  // Logo de la institución (imagen) si está configurado
+  let xInst = MARGEN;
+  if (config.logoImagen) {
+    try {
+      const base64 = config.logoImagen.split(',')[1];
+      const bufferLogo = Buffer.from(base64, 'base64');
+      doc.image(bufferLogo, MARGEN, 48, { fit: [42, 42] });
+      xInst = MARGEN + 54;
+    } catch (error) {
+      logger.error(`Logo no válido para PDF: ${error.message}`);
+    }
+  }
+
+  negrita().fillColor(colorPrimario).fontSize(20).text(
+    config.nombreInstitucion,
+    xInst,
+    50
+  );
   normal().fillColor('#666').fontSize(9);
-  doc.text(config.ubicacion, MARGEN, 76);
-  doc.text(`NIT: ${config.nit}`, MARGEN, 88);
+  doc.text(config.ubicacion, xInst, 76);
+  doc.text(`NIT: ${config.nit}`, xInst, 88);
 
   const tituloFactura = tipo === 'total' ? 'FACTURA DE PAGO TOTAL' : 'FACTURA DE APORTE';
   negrita().fillColor(colorPrimario).fontSize(14).text(tituloFactura, MARGEN, 50, {

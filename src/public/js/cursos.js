@@ -195,15 +195,15 @@ async function guardarAula(e) {
     });
 
     if (response.ok) {
-      alert(aulaEditandoId ? 'Aula actualizada exitosamente' : 'Aula creada exitosamente');
+      alertaApp(aulaEditandoId ? 'Aula actualizada exitosamente' : 'Aula creada exitosamente');
       location.reload();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al guardar aula');
+      alertaApp(error.error || 'Error al guardar aula');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -226,15 +226,15 @@ async function guardarCurso(e) {
     });
 
     if (response.ok) {
-      alert(cursoEditandoId ? 'Curso actualizado exitosamente' : 'Curso creado exitosamente');
+      alertaApp(cursoEditandoId ? 'Curso actualizado exitosamente' : 'Curso creado exitosamente');
       location.reload();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al guardar curso');
+      alertaApp(error.error || 'Error al guardar curso');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -270,14 +270,14 @@ async function editarCurso(id) {
 }
 
 async function eliminarAula(id) {
-  if (!confirm('¿Está seguro de eliminar esta aula?')) return;
+  if (!(await confirmarApp('¿Está seguro de eliminar esta aula?'))) return;
   try {
     const response = await fetch(`/api/aulas/${id}`, { method: 'DELETE' });
     if (response.ok) {
-      alert('Aula eliminada');
+      alertaApp('Aula eliminada');
       cargarAulas();
     } else {
-      alert('Error al eliminar');
+      alertaApp('Error al eliminar');
     }
   } catch (error) {
     console.error('Error:', error);
@@ -285,14 +285,14 @@ async function eliminarAula(id) {
 }
 
 async function eliminarCurso(id) {
-  if (!confirm('¿Está seguro de eliminar este curso?')) return;
+  if (!(await confirmarApp('¿Está seguro de eliminar este curso?'))) return;
   try {
     const response = await fetch(`/api/cursos/${id}`, { method: 'DELETE' });
     if (response.ok) {
-      alert('Curso eliminado');
+      alertaApp('Curso eliminado');
       cargarCursos();
     } else {
-      alert('Error al eliminar');
+      alertaApp('Error al eliminar');
     }
   } catch (error) {
     console.error('Error:', error);

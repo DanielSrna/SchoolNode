@@ -79,7 +79,7 @@ async function guardarEmpleado(e) {
     } else {
       // En creación, password es obligatorio
       if (!password || password.length < 8) {
-        alert('La contraseña debe tener al menos 8 caracteres');
+        alertaApp('La contraseña debe tener al menos 8 caracteres');
         return;
       }
       data.password = password;
@@ -92,22 +92,22 @@ async function guardarEmpleado(e) {
     });
 
     if (response.ok) {
-      alert(empleadoEditandoId ? 'Empleado actualizado exitosamente' : 'Empleado creado exitosamente');
+      alertaApp(empleadoEditandoId ? 'Empleado actualizado exitosamente' : 'Empleado creado exitosamente');
       location.reload();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al guardar empleado');
+      alertaApp(error.error || 'Error al guardar empleado');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
 async function verEmpleado(id) {
   const response = await fetch(`/api/empleados/${id}`);
   const emp = await response.json();
-  alert(`Empleado: ${emp.nombre}\nEmail: ${emp.email}\nRol: ${emp.rol}\nActivo: ${emp.activo ? 'Sí' : 'No'}\nRegistrado: ${new Date(emp.createdAt).toLocaleDateString('es-CO')}`);
+  alertaApp(`Empleado: ${emp.nombre}\nEmail: ${emp.email}\nRol: ${emp.rol}\nActivo: ${emp.activo ? 'Sí' : 'No'}\nRegistrado: ${new Date(emp.createdAt).toLocaleDateString('es-CO')}`);
 }
 
 async function editarEmpleado(id) {
@@ -128,19 +128,19 @@ async function editarEmpleado(id) {
     new bootstrap.Modal(document.getElementById('modalNuevoEmpleado')).show();
   } catch (error) {
     console.error('Error:', error);
-    alert('Error al cargar empleado');
+    alertaApp('Error al cargar empleado');
   }
 }
 
 async function eliminarEmpleado(id) {
-  if (!confirm('¿Está seguro de eliminar este empleado?\n\nEsta acción desactivará la cuenta.')) return;
+  if (!(await confirmarApp('¿Está seguro de eliminar este empleado?\n\nEsta acción desactivará la cuenta.'))) return;
   try {
     const response = await fetch(`/api/empleados/${id}`, { method: 'DELETE' });
     if (response.ok) {
-      alert('Empleado eliminado exitosamente');
+      alertaApp('Empleado eliminado exitosamente');
       cargarEmpleados();
     } else {
-      alert('Error al eliminar empleado');
+      alertaApp('Error al eliminar empleado');
     }
   } catch (error) {
     console.error('Error:', error);

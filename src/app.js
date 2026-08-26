@@ -20,6 +20,7 @@ const pagoRoutes = require('./routes/pagoRoutes');
 const facturaRoutes = require('./routes/facturaRoutes');
 const configuracionRoutes = require('./routes/configuracionRoutes');
 const notificacionRoutes = require('./routes/notificacionRoutes');
+const publicoRoutes = require('./routes/publicoRoutes');
 
 const app = express();
 
@@ -28,8 +29,9 @@ const app = express();
 app.use('/api/pagos/webhook/stripe', express.raw({ type: 'application/json' }));
 
 // Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// El límite de 5mb permite subir el logo institucional en base64 (configuración)
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
 
 // ============================================================
@@ -90,6 +92,7 @@ app.use('/api/pagos', pagoRoutes);
 app.use('/api/pagos', facturaRoutes);
 app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/notificaciones', notificacionRoutes);
+app.use('/api/publico', publicoRoutes);
 
 // Ruta principal - redirigir según estado de autenticación
 app.get('/', (req, res) => {
@@ -117,6 +120,28 @@ app.get('/login', (req, res) => {
     }
   }
   res.render('auth/login', { title: 'Iniciar Sesión' });
+});
+
+// Documentación del sistema (pública: accesible desde el login y la ayuda)
+app.get('/documentacion', (req, res) => {
+  res.render('documentacion', { title: 'Documentación' });
+});
+
+// Registro público de estudiantes (para el sitio web de la escuela)
+app.get('/registro', async (req, res) => {
+  const Configuracion = require('./models/Configuracion');
+  let config = null;
+  try {
+    config = await Configuracion.obtenerGeneral();
+  } catch (error) {
+    logger.error(`Error cargando configuración para registro: ${error.message}`);
+  }
+  res.render('publico/registro', { title: 'Registro de Estudiantes', config });
+});
+
+// Confirmación pública del pago (usada como success_url de Stripe)
+app.get('/registro/exito', (req, res) => {
+  res.render('publico/registro-exito', { title: 'Pago Exitoso' });
 });
 
 // Middleware para verificar que el usuario esté autenticado en las vistas protegidas

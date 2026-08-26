@@ -36,6 +36,12 @@ const configuracionSchema = new mongoose.Schema(
       type: String,
       default: '🏫',
     },
+    // Logo de la institución en formato data URI (base64).
+    // Tiene prioridad sobre logoEmoji en la interfaz y las facturas.
+    logoImagen: {
+      type: String,
+      default: '',
+    },
     // Configuración de facturación
     facturacion: {
       prefijoFactura: { type: String, default: 'FAC' },
@@ -75,6 +81,7 @@ configuracionSchema.statics.actualizarGeneral = async function (datos) {
     'email',
     'colorPrimario',
     'logoEmoji',
+    'logoImagen',
   ];
 
   camposSimples.forEach((campo) => {

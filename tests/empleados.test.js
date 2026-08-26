@@ -218,6 +218,42 @@ test('Configuración: PUT actualiza campos simples y de facturación', async () 
   assert.strictEqual(config.facturacion.prefijoFactura, 'SN');
 });
 
+// PNG 1x1 válido en base64
+const PNG_1X1 =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+test('Configuración: subir logo en base64 se guarda correctamente', async () => {
+  const res = await api('/api/configuracion', {
+    method: 'PUT',
+    cookie: cookieAdmin,
+    body: { logoImagen: PNG_1X1 },
+  });
+  assert.strictEqual(res.status, 200);
+  const config = await res.json();
+  assert.strictEqual(config.logoImagen, PNG_1X1);
+});
+
+test('Configuración: un logo que no es imagen válida se rechaza con 400', async () => {
+  const res = await api('/api/configuracion', {
+    method: 'PUT',
+    cookie: cookieAdmin,
+    body: { logoImagen: 'javascript:alert(1)' },
+  });
+  assert.strictEqual(res.status, 400);
+  assert.match((await res.json()).error, /imagen válida/);
+});
+
+test('Configuración: quitar el logo enviando vacío funciona', async () => {
+  const res = await api('/api/configuracion', {
+    method: 'PUT',
+    cookie: cookieAdmin,
+    body: { logoImagen: '' },
+  });
+  assert.strictEqual(res.status, 200);
+  const config = await res.json();
+  assert.strictEqual(config.logoImagen, '');
+});
+
 test('Configuración: cambiar credenciales del admin funciona', async () => {
   const res = await api('/api/configuracion/cambiar-credenciales', {
     method: 'POST',
@@ -226,6 +262,14 @@ test('Configuración: cambiar credenciales del admin funciona', async () => {
   });
   assert.strictEqual(res.status, 200);
   assert.strictEqual((await res.json()).mensaje, 'Credenciales actualizadas exitosamente');
+
+  // Se genera el correo de notificación del cambio
+  const mailer = require('../src/config/mailer');
+  const correo = mailer._obtenerUltimoCorreoTest();
+  assert.ok(correo, 'Debe enviarse el correo de notificación');
+  const para = Array.isArray(correo.to) ? correo.to[0].address : correo.to;
+  assert.strictEqual(para, 'admin.nuevo@test.com');
+  assert.match(correo.subject, /Credenciales de acceso actualizadas/);
 
   // El login con el correo viejo falla, con el nuevo funciona
   const resViejo = await api('/api/auth/login', {

@@ -11,3 +11,136 @@ function mostrarVacio(tbody, colspan, mensaje = 'No hay registros') {
     </tr>
   `;
 }
+
+// ============================================================
+// Modales propios de la aplicación (reemplazan alert/confirm/prompt)
+// ============================================================
+
+let _modalAppResolve = null;
+let _modalAppAbierto = false;
+
+// Construye (una sola vez) el modal y el overlay oscuro
+function _crearModalApp() {
+  if (document.getElementById('modalApp')) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-app-overlay';
+  overlay.id = 'modalAppOverlay';
+  overlay.setAttribute('tabindex', '-1');
+  overlay.innerHTML = `
+    <div class="modal-app" role="dialog" aria-modal="true">
+      <div class="modal-app-mensaje" id="modalAppMensaje"></div>
+      <div class="modal-app-entrada d-none" id="modalAppEntrada">
+        <input type="text" class="form-control" id="modalAppInput">
+      </div>
+      <div class="modal-app-botones">
+        <button type="button" class="btn btn-secondary" id="modalAppCancelar">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="modalAppAceptar">Aceptar</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  // Cerrar con la tecla Esc (equivale a cancelar)
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') _cerrarModalApp(null);
+  });
+}
+
+function _cerrarModalApp(valor) {
+  const overlay = document.getElementById('modalAppOverlay');
+  if (overlay) overlay.classList.remove('show');
+  _modalAppAbierto = false;
+  if (_modalAppResolve) {
+    _modalAppResolve(valor);
+    _modalAppResolve = null;
+  }
+}
+
+// Alerta informativa con botón "Aceptar"
+function alertaApp(mensaje, opciones = {}) {
+  _crearModalApp();
+  const overlay = document.getElementById('modalAppOverlay');
+  const mensajeEl = document.getElementById('modalAppMensaje');
+  const entrada = document.getElementById('modalAppEntrada');
+  const btnAceptar = document.getElementById('modalAppAceptar');
+  const btnCancelar = document.getElementById('modalAppCancelar');
+
+  mensajeEl.textContent = mensaje;
+  mensajeEl.classList.remove('d-none');
+  entrada.classList.add('d-none');
+  btnCancelar.classList.add('d-none');
+  btnAceptar.textContent = 'Aceptar';
+  btnAceptar.className = 'btn btn-primary';
+
+  btnAceptar.onclick = () => _cerrarModalApp(true);
+
+  overlay.classList.add('show');
+  overlay.focus();
+  _modalAppAbierto = true;
+  return new Promise((resolve) => {
+    _modalAppResolve = resolve;
+  });
+}
+
+// Confirmación con botones "Aceptar" / "Cancelar" → Promise<boolean>
+function confirmarApp(mensaje, { textoAceptar = 'Aceptar', textoCancelar = 'Cancelar', peligroso = false } = {}) {
+  _crearModalApp();
+  const overlay = document.getElementById('modalAppOverlay');
+  const mensajeEl = document.getElementById('modalAppMensaje');
+  const entrada = document.getElementById('modalAppEntrada');
+  const btnAceptar = document.getElementById('modalAppAceptar');
+  const btnCancelar = document.getElementById('modalAppCancelar');
+
+  mensajeEl.textContent = mensaje;
+  mensajeEl.classList.remove('d-none');
+  entrada.classList.add('d-none');
+  btnCancelar.classList.remove('d-none');
+  btnCancelar.textContent = textoCancelar;
+  btnAceptar.textContent = textoAceptar;
+  btnAceptar.className = peligroso ? 'btn btn-danger' : 'btn btn-primary';
+
+  btnAceptar.onclick = () => _cerrarModalApp(true);
+  btnCancelar.onclick = () => _cerrarModalApp(false);
+
+  overlay.classList.add('show');
+  overlay.focus();
+  _modalAppAbierto = true;
+  return new Promise((resolve) => {
+    _modalAppResolve = resolve;
+  });
+}
+
+// Solicitud de texto con campo de entrada → Promise<string|null>
+function solicitarApp(mensaje, valorInicial = '', { placeholder = '', soloNumeros = false } = {}) {
+  _crearModalApp();
+  const overlay = document.getElementById('modalAppOverlay');
+  const mensajeEl = document.getElementById('modalAppMensaje');
+  const entrada = document.getElementById('modalAppEntrada');
+  const input = document.getElementById('modalAppInput');
+  const btnAceptar = document.getElementById('modalAppAceptar');
+  const btnCancelar = document.getElementById('modalAppCancelar');
+
+  mensajeEl.textContent = mensaje;
+  mensajeEl.classList.remove('d-none');
+  entrada.classList.remove('d-none');
+  input.value = valorInicial ?? '';
+  input.placeholder = placeholder || '';
+  input.type = soloNumeros ? 'number' : 'text';
+  btnCancelar.classList.remove('d-none');
+  btnCancelar.textContent = 'Cancelar';
+  btnAceptar.textContent = 'Aceptar';
+  btnAceptar.className = 'btn btn-primary';
+
+  btnAceptar.onclick = () => _cerrarModalApp(input.value);
+  btnCancelar.onclick = () => _cerrarModalApp(null);
+
+  overlay.classList.add('show');
+  overlay.focus();
+  _modalAppAbierto = true;
+  setTimeout(() => input.focus(), 50);
+
+  return new Promise((resolve) => {
+    _modalAppResolve = resolve;
+  });
+}

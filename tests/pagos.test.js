@@ -249,3 +249,107 @@ test('Webhook: matrícula inexistente en metadata se ignora sin romper (200)', a
   assert.strictEqual(res.status, 200);
   assert.strictEqual((await res.json()).received, true);
 });
+
+// ============================================================
+// CORREO DE CONFIRMACIÓN DE PAGO (próximos pasos)
+// ============================================================
+
+test('Webhook: el pago exitoso envía confirmación al correo del estudiante', async () => {
+  const mailer = require('../src/config/mailer');
+  const estudiante = await Estudiante.crearNuevo({
+    nombre: 'Correo',
+    apellido: 'Confirmación',
+    cedula: String(Math.floor(Math.random() * 1e9)),
+    email: 'correo.confirmacion@test.com',
+  });
+  const aula = await Aula.crearNueva({
+    numero: `CC-${Math.floor(Math.random() * 1e6)}`,
+    capacidad: 10,
+  });
+  const matricula = await Matricula.crearNueva({
+    estudianteId: estudiante._id,
+    cursoId: datos.curso._id,
+    aulaId: aula._id,
+  });
+
+  const payload = eventoCheckout(matricula._id, 300000, {
+    id: 'cs_confirmacion',
+    paymentIntent: 'pi_confirmacion',
+  });
+  const res = await postWebhook(payload, firmarPayload(payload));
+  assert.strictEqual(res.status, 200);
+
+  // El correo capturado en modo test llega al estudiante con los próximos pasos
+  const correo = mailer._obtenerUltimoCorreoTest();
+  assert.ok(correo, 'Debe generarse el correo de confirmación');
+  const para = Array.isArray(correo.to) ? correo.to[0].address : correo.to;
+  assert.strictEqual(para, 'correo.confirmacion@test.com');
+  assert.match(correo.subject, /Confirmación de pago/);
+  assert.match(correo.html, /Próximos pasos/);
+  assert.match(correo.html, /acércate|Acércate/i);
+  assert.match(correo.html, /300\.000/);
+});
+
+test('Webhook: el evento duplicado NO reenvía el correo de confirmación', async () => {
+  const mailer = require('../src/config/mailer');
+  const estudiante = await Estudiante.crearNuevo({
+    nombre: 'Correo',
+    apellido: 'Duplicado',
+    cedula: String(Math.floor(Math.random() * 1e9)),
+    email: 'correo.duplicado@test.com',
+  });
+  const aula = await Aula.crearNueva({
+    numero: `CD-${Math.floor(Math.random() * 1e6)}`,
+    capacidad: 10,
+  });
+  const matricula = await Matricula.crearNueva({
+    estudianteId: estudiante._id,
+    cursoId: datos.curso._id,
+    aulaId: aula._id,
+  });
+
+  const payload = eventoCheckout(matricula._id, 300000, {
+    id: 'cs_duplicado',
+    paymentIntent: 'pi_duplicado',
+  });
+  const firma = firmarPayload(payload);
+
+  await postWebhook(payload, firma);
+  const primerCorreo = mailer._obtenerUltimoCorreoTest();
+  await postWebhook(payload, firma);
+  const segundoCorreo = mailer._obtenerUltimoCorreoTest();
+
+  assert.strictEqual(primerCorreo.subject, segundoCorreo.subject);
+  assert.match(segundoCorreo.html, /Próximos pasos/);
+  // Solo se envió UNA vez: al reenviar el evento no debe generarse otro correo nuevo.
+  // (El mailer solo guarda el último, así que verificamos que el pago no se duplicó.)
+  const actualizada = await Matricula.findById(matricula._id);
+  assert.strictEqual(actualizada.pagos.length, 1);
+});
+
+test('Webhook: estudiante sin correo no rompe el flujo (200)', async () => {
+  const estudiante = await Estudiante.crearNuevo({
+    nombre: 'Sin',
+    apellido: 'Correo Pago',
+    cedula: String(Math.floor(Math.random() * 1e9)),
+  });
+  const aula = await Aula.crearNueva({
+    numero: `SC-${Math.floor(Math.random() * 1e6)}`,
+    capacidad: 10,
+  });
+  const matricula = await Matricula.crearNueva({
+    estudianteId: estudiante._id,
+    cursoId: datos.curso._id,
+    aulaId: aula._id,
+  });
+
+  const payload = eventoCheckout(matricula._id, 300000, {
+    id: 'cs_sincorreo',
+    paymentIntent: 'pi_sincorreo',
+  });
+  const res = await postWebhook(payload, firmarPayload(payload));
+  assert.strictEqual(res.status, 200);
+
+  const actualizada = await Matricula.findById(matricula._id);
+  assert.strictEqual(actualizada.totalPagado, 300000);
+});

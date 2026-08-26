@@ -28,12 +28,27 @@ document.addEventListener('DOMContentLoaded', function() {
             window.location.href = '/estudiantes';
           }
         } else {
-          alert(data.error || 'Error al iniciar sesión');
+          alertaApp(data.error || 'Error al iniciar sesión');
         }
       } catch (error) {
         console.error('Error:', error);
-        alert('Error de conexión con el servidor');
+        alertaApp('Error de conexión con el servidor');
       }
     });
   }
 });
+
+// Ingreso rápido con las credenciales de administrador de demostración:
+// llena el formulario y lo envía por el mismo flujo normal del login.
+function loginRapido() {
+  const email = document.getElementById('email');
+  const password = document.getElementById('password');
+  const loginForm = document.getElementById('loginForm');
+
+  if (!email || !password || !loginForm) return;
+
+  email.value = 'admin@schoolnode.com';
+  password.value = 'Admin123!';
+
+  loginForm.requestSubmit();
+}

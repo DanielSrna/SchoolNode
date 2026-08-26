@@ -297,6 +297,19 @@ body {
   border-radius: 0.5rem;
 }
 
+/* ---------- Vista previa del logo en Ajustes ---------- */
+.logo-preview-box {
+  width: 80px;
+  height: 80px;
+  background-color: var(--color-primario, #0d6efd);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
 /* ---------- Alert styles ---------- */
 .alert {
   border-radius: 0.5rem;
@@ -528,6 +541,20 @@ body {
   font-size: 0.85rem;
 }
 
+.aviso-credenciales .subtitulo {
+  font-weight: 600;
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.8rem;
+  color: #e6e6e6;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 0.5rem;
+}
+
+.aviso-credenciales .subtitulo:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
 .aviso-credenciales .credencial {
   margin: 0.15rem 0;
 }
@@ -540,6 +567,36 @@ body {
 .aviso-credenciales .credencial span {
   color: #fff;
   font-weight: 600;
+}
+
+.aviso-credenciales .btn-rapido {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  background: #0d6efd;
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.aviso-credenciales .btn-rapido:hover {
+  background: #0b5ed7;
+}
+
+.aviso-credenciales .btn-rapido-secundario {
+  background: #495057;
+  text-decoration: none;
+  display: block;
+}
+
+.aviso-credenciales .btn-rapido-secundario:hover {
+  background: #5c636a;
+  color: #fff;
 }
 
 .aviso-credenciales .cerrar {
@@ -574,6 +631,70 @@ body {
   .aviso-credenciales {
     display: none;
   }
+}
+
+/* ============================================================
+   MODALES PROPIOS DE LA APLICACIÓN (alerta/confirmar/solicitar)
+   ============================================================ */
+.modal-app-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1056;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-app-overlay.show {
+  display: flex;
+}
+
+.modal-app {
+  background: #fff;
+  color: #212529;
+  border-radius: 12px;
+  max-width: 420px;
+  width: 100%;
+  padding: 1.5rem;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  animation: modal-app-entrada 0.18s ease-out;
+}
+
+@keyframes modal-app-entrada {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.modal-app-mensaje {
+  text-align: center;
+  font-size: 0.95rem;
+  color: #555;
+  white-space: pre-line;
+  margin-bottom: 1rem;
+}
+
+.modal-app-botones {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+[data-bs-theme="dark"] .modal-app {
+  background: #2b3035;
+  color: #f8f9fa;
+}
+
+[data-bs-theme="dark"] .modal-app-mensaje {
+  color: #adb5bd;
 }
 
 /* ============================================================

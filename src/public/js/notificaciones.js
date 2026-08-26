@@ -87,16 +87,16 @@ async function crearNotificacion(e) {
     });
 
     if (response.ok) {
-      alert('Notificación enviada');
+      alertaApp('Notificación enviada');
       bootstrap.Modal.getInstance(document.getElementById('modalNuevaNotificacion')).hide();
       cargarNotificaciones();
     } else {
       const error = await response.json();
-      alert(error.error || 'Error al enviar notificación');
+      alertaApp(error.error || 'Error al enviar notificación');
     }
   } catch (error) {
     console.error('Error:', error);
-    alert('Error de conexión');
+    alertaApp('Error de conexión');
   }
 }
 
@@ -107,7 +107,7 @@ async function marcarLeida(id) {
       cargarNotificaciones();
       actualizarContador();
     } else {
-      alert('Error al marcar como leída');
+      alertaApp('Error al marcar como leída');
     }
   } catch (error) {
     console.error('Error:', error);

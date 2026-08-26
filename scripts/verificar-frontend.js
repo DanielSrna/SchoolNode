@@ -123,7 +123,7 @@ const sha384 = (buffer) =>
       path.join(__dirname, '..', 'src', 'views', 'partials', 'header.ejs'),
       'utf8'
     );
-    for (const script of ['dark-mode.js', 'notificaciones.js', 'auth-manager.js']) {
+    for (const script of ['dark-mode.js', 'notificaciones.js', 'auth-manager.js', 'tour.js']) {
       const existe = fs.existsSync(
         path.join(__dirname, '..', 'src', 'public', 'js', script)
       );
@@ -135,6 +135,15 @@ const sha384 = (buffer) =>
         ok(`${script} presente y referenciado en el header`);
       } else {
         fail(`${script} existe pero no está referenciado en partials/header.ejs`);
+      }
+    }
+
+    // 7. Librería del tutorial (Driver.js) vendored localmente
+    for (const asset of ['driver.min.js', 'driver.min.css']) {
+      if (fs.existsSync(path.join(__dirname, '..', 'src', 'public', 'vendor', 'driver', asset))) {
+        ok(`Driver.js: ${asset} presente`);
+      } else {
+        fail(`Falta src/public/vendor/driver/${asset}`);
       }
     }
   } catch (error) {

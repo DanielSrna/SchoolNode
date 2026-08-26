@@ -169,3 +169,36 @@ test('Factura: con estudiante eliminado no rompe (200 con PDF válido)', async (
   const bytes = await res.arrayBuffer();
   assert.strictEqual(Buffer.from(bytes.slice(0, 4)).toString('latin1'), '%PDF');
 });
+
+test('Factura: con logo institucional configurado incrusta la imagen en el PDF', async () => {
+  const Configuracion = require('../src/models/Configuracion');
+  const PNG_1X1 =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+  // 1. Factura SIN logo (la configuración está vacía al inicio)
+  const matriculaSinLogo = await crearMatriculaFactura();
+  const resSin = await api(`/api/pagos/factura/total/${matriculaSinLogo._id}`, {
+    cookie: cookieAdmin,
+  });
+  assert.strictEqual(resSin.status, 200);
+  const bytesSin = Buffer.from(await resSin.arrayBuffer());
+
+  // 2. Configurar el logo en el singleton
+  const config = await Configuracion.obtenerGeneral();
+  config.logoImagen = PNG_1X1;
+  await config.save();
+
+  // 3. Factura CON logo → debe ser más pesada (imagen incrustada)
+  const matriculaConLogo = await crearMatriculaFactura();
+  const resCon = await api(`/api/pagos/factura/total/${matriculaConLogo._id}`, {
+    cookie: cookieAdmin,
+  });
+  assert.strictEqual(resCon.status, 200);
+  assert.match(resCon.headers.get('content-type'), /application\/pdf/);
+  const bytesCon = Buffer.from(await resCon.arrayBuffer());
+  assert.strictEqual(bytesCon.slice(0, 4).toString('latin1'), '%PDF');
+  assert.ok(
+    bytesCon.byteLength > bytesSin.byteLength,
+    `El PDF con logo (${bytesCon.byteLength}) debe pesar más que el sin logo (${bytesSin.byteLength})`
+  );
+});

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title || 'Registro' %> - <%= config ? config.nombreInstitucion : 'SchoolNode' %></title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 640px;">
+    <!-- Encabezado institucional -->
+    <div class="text-center mb-4">
+      <% if (config) { %>
+        <% if (config.logoImagen) { %>
+          <img src="<%= config.logoImagen %>" alt="Logo" style="max-width: 90px; max-height: 90px; object-fit: contain;" class="mb-2">
+        <% } else { %>
+          <span style="font-size: 3rem;"><%= config.logoEmoji || '🏫' %></span>
+        <% } %>
+        <h1 class="h3 mb-0"><%= config.nombreInstitucion %></h1>
+        <small class="text-muted"><%= config.ubicacion || '' %></small>
+      <% } else { %>
+        <h1 class="h3 mb-0">SchoolNode</h1>
+      <% } %>
+    </div>
+
+    <!-- Formulario de registro -->
+    <div class="card shadow-sm" id="tarjetaFormulario">
+      <div class="card-header bg-primary text-white text-center">
+        <h5 class="mb-0">Registro de Estudiante</h5>
+      </div>
+      <div class="card-body p-4">
+        <div class="alert alert-info">
+          <small>Regístrate y elige tu curso. Después podrás pagar en línea o en la sede dentro de los próximos 7 días.</small>
+        </div>
+        <form id="formRegistro" novalidate>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Nombres *</label>
+              <input type="text" class="form-control" id="regNombre" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Apellidos *</label>
+              <input type="text" class="form-control" id="regApellido" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Cédula *</label>
+              <input type="text" class="form-control" id="regCedula" required inputmode="numeric">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Fecha de nacimiento</label>
+              <input type="date" class="form-control" id="regFechaNacimiento">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Correo electrónico</label>
+              <input type="email" class="form-control" id="regEmail">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Teléfono</label>
+              <input type="tel" class="form-control" id="regTelefono">
+            </div>
+            <div class="col-12 mb-3">
+              <label class="form-label">Curso al que deseas matricularte *</label>
+              <select class="form-select" id="regCurso" required>
+                <option value="">Cargando cursos...</option>
+              </select>
+            </div>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary" id="btnRegistrar">
+              Registrarme
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Panel de éxito (se muestra tras el registro) -->
+    <div class="card shadow-sm d-none" id="tarjetaExito">
+      <div class="card-header bg-success text-white text-center">
+        <h5 class="mb-0">¡Registro exitoso!</h5>
+      </div>
+      <div class="card-body p-4">
+        <p class="mb-1"><strong>Estudiante:</strong> <span id="exitoEstudiante"></span></p>
+        <p class="mb-1"><strong>Curso:</strong> <span id="exitoCurso"></span></p>
+        <p class="mb-1"><strong>Aula asignada:</strong> <span id="exitoAula"></span></p>
+        <p class="mb-3"><strong>Saldo a pagar:</strong> <span id="exitoSaldo" class="text-success fw-bold"></span></p>
+        <div class="alert alert-warning mb-3">
+          <small>Tienes <strong>7 días</strong> para completar el pago de tu matrícula.</small>
+        </div>
+        <div class="d-grid gap-2">
+          <button class="btn btn-success btn-lg" id="btnPagarLinea" onclick="pagarEnLinea()">
+            Pagar en línea
+          </button>
+          <a class="btn btn-outline-secondary" id="btnPagarSede" href="#">
+            Pagaré en la sede
+          </a>
+        </div>
+        <p class="text-center text-muted small mt-3 mb-0" id="notaSede">
+          Presenta tu cédula en la sede para realizar el pago físico dentro del plazo.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/registro.js"></script>
+</body>
+</html>

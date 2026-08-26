@@ -118,10 +118,102 @@ const plantillaRecordatorioPago = ({ nombre, curso, saldo, fechaVencimiento, app
   `;
 };
 
+// Plantilla HTML de notificación de cambio de credenciales del administrador
+const plantillaCambioCredenciales = (nombre, { nuevoEmail, nuevaPassword }) => {
+  const lineas = [];
+  if (nuevoEmail) lineas.push(`<li>Correo de acceso: <strong>${nuevoEmail}</strong></li>`);
+  if (nuevaPassword) lineas.push(`<li>Contraseña: <strong>actualizada</strong></li>`);
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
+      <div style="background: #198754; color: #fff; padding: 16px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h2 style="margin: 0;">SchoolNode</h2>
+        <p style="margin: 4px 0 0; font-size: 13px;">Credenciales actualizadas</p>
+      </div>
+      <div style="border: 1px solid #ddd; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
+        <p>Hola <strong>${nombre}</strong>,</p>
+        <p>Tus credenciales de acceso al sistema SchoolNode fueron actualizadas
+           desde el módulo de Ajustes. Cambios aplicados:</p>
+        <ul style="margin: 16px 0;">${lineas.join('')}</ul>
+        <p>Si no realizaste este cambio, contacta al desarrollador del sistema de inmediato.</p>
+        <p style="color: #888; font-size: 12px; margin-top: 24px;">
+          Este es un correo automático, por favor no respondas.
+        </p>
+      </div>
+    </div>
+  `;
+};
+
+// Plantilla HTML de confirmación de pago con los próximos pasos
+const plantillaConfirmacionPago = ({
+  nombre,
+  curso,
+  montoPagado,
+  saldo,
+  fechaVencimiento,
+  institucion,
+  appUrl,
+}) => {
+  const montoTexto = `$${Number(montoPagado || 0).toLocaleString('es-CO')}`;
+  const saldoTexto = `$${Number(saldo || 0).toLocaleString('es-CO')}`;
+  const fechaTexto = new Date(fechaVencimiento).toLocaleDateString('es-CO', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto;">
+      <div style="background: #198754; color: #fff; padding: 16px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h2 style="margin: 0;">SchoolNode</h2>
+        <p style="margin: 4px 0 0; font-size: 13px;">Confirmación de pago de matrícula</p>
+      </div>
+      <div style="border: 1px solid #ddd; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
+        <p>¡Hola <strong>${nombre}</strong>! Tu pago fue recibido correctamente. 🎉</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
+          <tr>
+            <td style="padding: 6px 0; color: #666;">Curso</td>
+            <td style="padding: 6px 0; text-align: right;"><strong>${curso}</strong></td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #666;">Monto pagado</td>
+            <td style="padding: 6px 0; text-align: right;"><strong style="color: #198754;">${montoTexto}</strong></td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #666;">Saldo pendiente</td>
+            <td style="padding: 6px 0; text-align: right;"><strong>${saldoTexto}</strong></td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #666;">Vencimiento de matrícula</td>
+            <td style="padding: 6px 0; text-align: right;"><strong>${fechaTexto}</strong></td>
+          </tr>
+        </table>
+        <div style="background: #f8f9fa; border-left: 4px solid #0d6efd; padding: 14px 16px; border-radius: 6px;">
+          <p style="margin: 0 0 8px; font-weight: bold; color: #0d6efd;">Próximos pasos:</p>
+          <ol style="margin: 0; padding-left: 20px; color: #333; font-size: 13.5px; line-height: 1.8;">
+            <li>Acércate a <strong>${institucion || 'la institución'}</strong> presentando tu cédula para recibir información adicional sobre tu curso.</li>
+            <li>El personal de la institución te informará sobre horarios, materiales y requisitos de ingreso.</li>
+            <li>Conserva este correo como comprobante de tu pago.</li>
+            <li>Tu matrícula quedó <strong>activa</strong> y tu cupo está garantizado.</li>
+          </ol>
+        </div>
+        <p style="text-align: center; margin: 20px 0 0;">
+          <a href="${appUrl || '#'}/registro" style="background: #0d6efd; color: #fff; text-decoration: none; padding: 10px 24px; border-radius: 6px; display: inline-block; font-size: 13px;">
+            Volver al sitio
+          </a>
+        </p>
+        <p style="color: #888; font-size: 12px; margin-top: 24px;">
+          Este es un correo automático, por favor no respondas.
+        </p>
+      </div>
+    </div>
+  `;
+};
+
 module.exports = {
   enviarCorreo,
   plantillaCodigo,
   plantillaRecordatorioPago,
+  plantillaCambioCredenciales,
+  plantillaConfirmacionPago,
   correoConfigurado,
   // Solo para pruebas
   _obtenerUltimoCorreoTest: () => ultimoCorreoTest,
