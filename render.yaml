@@ -32,3 +32,5 @@ services:
         sync: false
       - key: EMAIL_APP_PASSWORD
         sync: false
+      - key: DEMO_MODE
+        value: 'true'

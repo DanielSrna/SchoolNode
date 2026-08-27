@@ -48,6 +48,24 @@ const enviarCorreo = async ({ para, asunto, html }) => {
     html,
   });
 
+  // En modo demo (DEMO_MODE=true) se registra el correo para que el
+  // "Menú maestro de desarrollo" pueda mostrarlo sin acceder al buzón.
+  if (process.env.DEMO_MODE === 'true') {
+    try {
+      const CorreoDemo = require('../models/CorreoDemo');
+      const matchCodigo = html.match(/\b(\d{6})\b/);
+      await CorreoDemo.guardar({
+        para,
+        asunto,
+        tipo: asunto,
+        codigo: matchCodigo ? matchCodigo[1] : null,
+        html,
+      });
+    } catch (error) {
+      logger.error(`Error registrando correo demo: ${error.message}`);
+    }
+  }
+
   if (process.env.NODE_ENV === 'test') {
     // jsonTransport devuelve el mensaje serializado en info.message
     ultimoCorreoTest = JSON.parse(info.message);

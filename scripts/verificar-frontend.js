@@ -123,7 +123,7 @@ const sha384 = (buffer) =>
       path.join(__dirname, '..', 'src', 'views', 'partials', 'header.ejs'),
       'utf8'
     );
-    for (const script of ['dark-mode.js', 'notificaciones.js', 'auth-manager.js', 'tour.js']) {
+    for (const script of ['dark-mode.js', 'notificaciones.js', 'auth-manager.js', 'tour.js', 'pruebas.js']) {
       const existe = fs.existsSync(
         path.join(__dirname, '..', 'src', 'public', 'js', script)
       );
@@ -138,7 +138,7 @@ const sha384 = (buffer) =>
       }
     }
 
-    // 7. Librería del tutorial (Driver.js) vendored localmente
+    // 7. Librerías vendored (tutorial y transiciones de página)
     for (const asset of ['driver.min.js', 'driver.min.css']) {
       if (fs.existsSync(path.join(__dirname, '..', 'src', 'public', 'vendor', 'driver', asset))) {
         ok(`Driver.js: ${asset} presente`);
@@ -146,6 +146,7 @@ const sha384 = (buffer) =>
         fail(`Falta src/public/vendor/driver/${asset}`);
       }
     }
+
   } catch (error) {
     fail('Error general: ' + error.message);
   } finally {

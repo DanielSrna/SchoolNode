@@ -19,6 +19,11 @@ html:not([data-bs-theme="dark"]) body.login-page {
   background-color: #f8f9fa;
 }
 
+/* Badge de modo (Demo / Desarrollo) en el login */
+.bg-purple {
+  background-color: #6f42c1;
+}
+
 .container-fluid {
   padding: 0;
 }
@@ -160,7 +165,7 @@ html:not([data-bs-theme="dark"]) body.login-page {
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
-  padding: 0.75rem 0;
+  padding: 0 0 0.75rem 0;
   margin-bottom: 1rem;
   border-bottom: 1px solid #dee2e6;
 }
@@ -703,6 +708,258 @@ html:not([data-bs-theme="dark"]) body.login-page {
 }
 
 /* ============================================================
+   MENÚ MAESTRO DE DESARROLLO (modo demo)
+   ============================================================ */
+.btn-demo-flotante {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: #6f42c1;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  z-index: 1055;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.btn-demo-flotante:hover {
+  background: #59359a;
+  transform: scale(1.06);
+}
+
+.panel-demo {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 620px;
+  max-width: calc(100vw - 40px);
+  max-height: 78vh;
+  background: #1a1a1a;
+  color: #e9ecef;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  border: 1px solid #343a40;
+  display: none;
+  flex-direction: column;
+  z-index: 1056;
+  overflow: hidden;
+}
+
+.panel-demo.mostrar {
+  display: flex;
+}
+
+.panel-demo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  background: #6f42c1;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: move;
+  user-select: none;
+}
+
+.panel-demo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.panel-demo-cerrar {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+}
+
+.panel-demo-cerrar:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.panel-demo-cuerpo {
+  padding: 0.8rem;
+  overflow: hidden;
+  display: flex;
+  gap: 0.6rem;
+}
+
+/* --- Dos columnas: opciones | consola --- */
+.panel-demo-columnas {
+  align-items: stretch;
+}
+
+.panel-demo-opciones {
+  flex: 1 1 45%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  max-height: 60vh;
+  padding-right: 0.15rem;
+}
+
+.panel-demo-consola {
+  flex: 1 1 55%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+}
+
+.consola-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #111;
+  border: 1px solid #2a2a2a;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #c9a8ff;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.consola-limpiar {
+  background: none;
+  border: 1px solid #444;
+  color: #adb5bd;
+  font-size: 0.68rem;
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.consola-limpiar:hover {
+  border-color: #c9a8ff;
+  color: #fff;
+}
+
+.consola-contenido {
+  background: #0d0d0d;
+  border: 1px solid #2a2a2a;
+  border-radius: 0 0 8px 8px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0.5rem;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  min-height: 220px;
+}
+
+.consola-linea {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.08rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.consola-hora {
+  color: #6c757d;
+  font-size: 0.65rem;
+  flex-shrink: 0;
+}
+
+.consola-texto {
+  color: #adb5bd;
+}
+
+.consola-ok .consola-texto {
+  color: #4ade80;
+}
+
+.consola-error .consola-texto {
+  color: #ff8a8a;
+}
+
+.consola-info .consola-texto {
+  color: #93c5fd;
+}
+
+.consola-okinfo .consola-texto {
+  color: #e9d5ff;
+}
+
+/* En pantallas pequeñas las columnas se apilan */
+@media (max-width: 767.98px) {
+  .panel-demo {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+  }
+
+  .panel-demo-columnas {
+    flex-direction: column;
+  }
+
+  .panel-demo-opciones,
+  .panel-demo-consola {
+    max-height: 35vh;
+  }
+}
+
+.panel-demo-seccion {
+  background: #262626;
+  border: 1px solid #343a40;
+  border-radius: 8px;
+  padding: 0.6rem;
+}
+
+.panel-demo-seccion-titulo {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #c9a8ff;
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.panel-demo .form-control,
+.panel-demo .input-group-sm {
+  font-size: 0.8rem;
+}
+
+.panel-demo .form-control {
+  background: #1f1f1f;
+  border-color: #444;
+  color: #e9ecef;
+}
+
+.panel-demo .form-control:focus {
+  background: #262626;
+  color: #fff;
+  border-color: #6f42c1;
+  box-shadow: 0 0 0 0.2rem rgba(111, 66, 193, 0.25);
+}
+
+/* Botón flotante oculto cuando el panel está abierto */
+.btn-demo-flotante.oculto {
+  display: none;
+}
+
+/* ============================================================
    MODO OSCURO (data-bs-theme="dark" de Bootstrap 5.3)
    Overrides para los elementos propios de SchoolNode
    ============================================================ */
@@ -783,3 +1040,5 @@ html:not([data-bs-theme="dark"]) body.login-page {
   background-color: #343a40;
   border-color: #495057;
 }
+
+/* ============================================================

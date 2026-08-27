@@ -80,7 +80,12 @@
         </div>
         
         <div class="text-center mt-3">
-          <small class="text-muted">SchoolNode v1.0 - Versión de prueba</small>
+          <small class="text-muted">
+            SchoolNode v2.0 - Versión de prueba
+            <% if (typeof modoEtiqueta !== 'undefined' && modoEtiqueta) { %>
+            · <span class="badge <%= modoEtiqueta === 'Demo' ? 'bg-purple text-white' : 'bg-secondary' %>"><%= modoEtiqueta %></span>
+            <% } %>
+          </small>
         </div>
       </div>
     </div>

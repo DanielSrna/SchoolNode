@@ -2,6 +2,7 @@
 let empleadoEditandoId = null;
 
 document.addEventListener('DOMContentLoaded', function() {
+  if (!document.getElementById('tablaEmpleados')) return;
   cargarEmpleados();
   const form = document.getElementById('formNuevoEmpleado');
   if (form) {

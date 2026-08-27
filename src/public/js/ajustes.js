@@ -1,5 +1,6 @@
 // Ajustes JavaScript
 document.addEventListener('DOMContentLoaded', function() {
+  if (!document.getElementById('formConfigGeneral')) return;
   cargarConfiguracion();
   cargarEstadisticas();
   cargarInfoAdmin();
@@ -197,7 +198,7 @@ async function guardarConfigGeneral(e) {
       try {
         sessionStorage.removeItem('schoolnode-config');
       } catch (error) { /* sin almacenamiento */ }
-      alertaApp('Configuración guardada exitosamente. Recargando para aplicar cambios...');
+      alertaApp('Configuración guardada exitosamente. Recargando...');
       // Recargar la página para que se apliquen los cambios en el header
       setTimeout(() => location.reload(), 800);
     } else {

@@ -1,0 +1,93 @@
+<% if (typeof modoDemo !== 'undefined' && modoDemo) { %>
+<!-- ============================================================
+     MENÚ MAESTRO DE DESARROLLO (solo visible con DEMO_MODE=true)
+     ============================================================ -->
+<button type="button" class="btn-demo-flotante" id="btnAbrirPanelPruebas" title="Menú maestro de desarrollo" aria-label="Menú maestro de desarrollo">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.54.146A.5.5 0 0 1 4.893 0h6.214a.5.5 0 0 1 .353.146l4.394 4.394a.5.5 0 0 1 .146.353v6.214a.5.5 0 0 1-.146.353l-4.394 4.394a.5.5 0 0 1-.353.146H4.893a.5.5 0 0 1-.353-.146L.146 11.46A.5.5 0 0 1 0 11.107V4.893a.5.5 0 0 1 .146-.353L4.54.146zM5.1 1 1 5.1v5.8L5.1 15h5.8l4.1-4.1V5.1L10.9 1H5.1z"/><path d="M8 4a.5.5 0 0 1 .5.5v1.643c.847.174 1.5.877 1.5 1.857 0 .994-.606 1.686-1.5 1.873v.627h-.5v-.625C6.606 9.686 6 8.994 6 8a.5.5 0 0 1 1 0c0 .346.196.5.5.5.353 0 .5-.205.5-.5s-.147-.5-.5-.5A1.5 1.5 0 0 1 6 6.5c0-.88.653-1.683 1.5-1.857V3.5A.5.5 0 0 1 8 4zm0 6a.5.5 0 0 1-.5.5.5.5 0 0 1-.5-.5.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5z"/></svg>
+</button>
+
+<div class="panel-demo" id="panelPruebas" aria-hidden="true">
+  <div class="panel-demo-cabecera">
+    <span class="panel-demo-titulo">Menú maestro de desarrollo</span>
+    <button type="button" class="panel-demo-cerrar" id="btnCerrarPanelPruebas" aria-label="Cerrar menú" title="Cerrar">×</button>
+  </div>
+
+  <div class="panel-demo-cuerpo panel-demo-columnas">
+    <!-- Columna de opciones -->
+    <div class="panel-demo-opciones">
+      <!-- A. Correos -->
+      <div class="panel-demo-seccion">
+        <div class="panel-demo-seccion-titulo">📧 Correos</div>
+        <div class="d-grid gap-1 mb-2">
+          <button class="btn btn-sm btn-outline-info text-start" onclick="pruebaVerCodigo()">Ver último código generado</button>
+          <button class="btn btn-sm btn-outline-info text-start" onclick="pruebaVerCorreos()">Ver correos enviados recientes</button>
+        </div>
+        <input type="email" class="form-control form-control-sm mb-1" id="demoCorreoDestino" placeholder="Destinatario (ej. profe@correo.com)">
+        <div class="d-flex gap-1 flex-wrap">
+          <button class="btn btn-sm btn-info text-white" onclick="pruebaEnviarCorreo('codigo')">Código</button>
+          <button class="btn btn-sm btn-info text-white" onclick="pruebaEnviarCorreo('recordatorio')">Recordatorio</button>
+          <button class="btn btn-sm btn-info text-white" onclick="pruebaEnviarCorreo('confirmacion-pago')">Conf. pago</button>
+          <button class="btn btn-sm btn-info text-white" onclick="pruebaEnviarCorreo('credenciales')">Credenciales</button>
+        </div>
+      </div>
+
+      <!-- Matrícula de prueba (compartida) -->
+      <div class="panel-demo-seccion">
+        <div class="panel-demo-seccion-titulo">🎯 Matrícula de prueba</div>
+        <select class="form-select form-select-sm mb-1" id="demoMatriculaSelect">
+          <option value="">Cargando matrículas...</option>
+        </select>
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control form-control-sm" id="demoMontoPago" placeholder="Monto (COP)" min="1">
+        </div>
+      </div>
+
+      <!-- B. Pagos / Stripe -->
+      <div class="panel-demo-seccion">
+        <div class="panel-demo-seccion-titulo">💳 Pagos / Stripe</div>
+        <div class="d-flex gap-1 flex-wrap">
+          <button class="btn btn-sm btn-outline-warning" onclick="pruebaWebhook()">Simular webhook (×2 = idempotencia)</button>
+          <button class="btn btn-sm btn-outline-success" onclick="pruebaSimularPago()">Simular pago</button>
+        </div>
+      </div>
+
+      <!-- C. Tiempo / Morosidad -->
+      <div class="panel-demo-seccion">
+        <div class="panel-demo-seccion-titulo">⏰ Tiempo / Morosidad</div>
+        <button class="btn btn-sm btn-outline-warning w-100" onclick="pruebaForzarVencimiento()">Forzar vencimiento</button>
+        <div class="d-flex gap-1 flex-wrap mt-1">
+          <button class="btn btn-sm btn-outline-secondary" onclick="pruebaCrearMatricula('activa')">+ Activa</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pruebaCrearMatricula('vencida')">+ Vencida</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="pruebaCrearMatricula('moroso')">+ Morosa</button>
+        </div>
+      </div>
+
+      <!-- D. Seguridad -->
+      <div class="panel-demo-seccion">
+        <div class="panel-demo-seccion-titulo">🔐 Seguridad</div>
+        <button class="btn btn-sm btn-outline-primary w-100 text-start" onclick="pruebaRotacion()">
+          Demostrar rotación de tokens
+        </button>
+      </div>
+
+      <!-- E. Datos -->
+      <div class="panel-demo-seccion">
+        <div class="panel-demo-seccion-titulo">🗄️ Datos</div>
+        <div class="d-grid gap-1">
+          <button class="btn btn-sm btn-outline-success" onclick="pruebaDatosDemo()">Cargar datos demo (no borra)</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="pruebaEjecutarSeed()">Ejecutar seed (⚠️ BORRA TODO)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consola de resultados -->
+    <div class="panel-demo-consola">
+      <div class="consola-cabecera">
+        <span>Consola</span>
+        <button type="button" class="consola-limpiar" onclick="limpiarConsola()" title="Limpiar consola">Limpiar</button>
+      </div>
+      <div class="consola-contenido" id="demoConsola"></div>
+    </div>
+  </div>
+</div>
+<% } %>

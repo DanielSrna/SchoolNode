@@ -3,6 +3,7 @@ let cursoEditandoId = null;
 let aulaEditandoId = null;
 
 document.addEventListener('DOMContentLoaded', function() {
+  if (!document.getElementById('tablaCursos')) return;
   cargarCursos();
   cargarAulas();
   cargarSelects();

@@ -1,20 +1,21 @@
 // Auditoría JavaScript
-let paginaActual = 1;
-let limite = 30;
+let paginaActualAud = 1;
+let limiteAud = 30;
 
 document.addEventListener('DOMContentLoaded', function () {
+  if (!document.getElementById('tablaAuditoria')) return;
   cargarAuditoria();
 
   const filtroEntidad = document.getElementById('filtroEntidad');
   const filtroAccion = document.getElementById('filtroAccion');
   const filtroEmail = document.getElementById('filtroEmail');
-  if (filtroEntidad) filtroEntidad.addEventListener('change', () => { paginaActual = 1; cargarAuditoria(); });
-  if (filtroAccion) filtroAccion.addEventListener('change', () => { paginaActual = 1; cargarAuditoria(); });
-  if (filtroEmail) filtroEmail.addEventListener('input', () => { paginaActual = 1; cargarAuditoria(); });
+  if (filtroEntidad) filtroEntidad.addEventListener('change', () => { paginaActualAud = 1; cargarAuditoria(); });
+  if (filtroAccion) filtroAccion.addEventListener('change', () => { paginaActualAud = 1; cargarAuditoria(); });
+  if (filtroEmail) filtroEmail.addEventListener('input', () => { paginaActualAud = 1; cargarAuditoria(); });
 });
 
 function cambiarPaginaAuditoria(pagina) {
-  paginaActual = pagina;
+  paginaActualAud = pagina;
   cargarAuditoria();
 }
 
@@ -22,7 +23,7 @@ function limpiarFiltrosAuditoria() {
   document.getElementById('filtroEntidad').value = '';
   document.getElementById('filtroAccion').value = '';
   document.getElementById('filtroEmail').value = '';
-  paginaActual = 1;
+  paginaActualAud = 1;
   cargarAuditoria();
 }
 
@@ -56,7 +57,7 @@ async function cargarAuditoria() {
     const accion = document.getElementById('filtroAccion').value;
     const email = document.getElementById('filtroEmail').value.trim();
 
-    const params = new URLSearchParams({ page: paginaActual, limit: limite });
+    const params = new URLSearchParams({ page: paginaActualAud, limit: limiteAud });
     if (entidad) params.set('entidad', entidad);
     if (accion) params.set('accion', accion);
     if (email) params.set('email', email);
@@ -95,7 +96,7 @@ async function cargarAuditoria() {
         ul.className = 'pagination';
         for (let i = 1; i <= data.pages; i++) {
           const li = document.createElement('li');
-          li.className = `page-item ${i === paginaActual ? 'active' : ''}`;
+          li.className = `page-item ${i === paginaActualAud ? 'active' : ''}`;
           li.innerHTML = `<a class="page-link" href="#" onclick="cambiarPaginaAuditoria(${i}); return false;">${i}</a>`;
           ul.appendChild(li);
         }

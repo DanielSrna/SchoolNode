@@ -1,13 +1,14 @@
 // Estudiantes JavaScript
-let paginaActual = 1;
-let limite = 10;
+let paginaActualEst = 1;
+let limiteEst = 10;
 let estudianteEditandoId = null;
 
 document.addEventListener('DOMContentLoaded', function() {
+  if (!document.getElementById('tablaEstudiantes')) return;
   cargarEstudiantes();
 
   document.getElementById('buscarCedula').addEventListener('input', function(e) {
-    paginaActual = 1;
+    paginaActualEst = 1;
     cargarEstudiantes(e.target.value);
   });
 
@@ -33,7 +34,7 @@ function abrirNuevoEstudiante() {
 
 async function cargarEstudiantes(cedula = '') {
   try {
-    const response = await fetch(`/api/estudiantes?page=${paginaActual}&limit=${limite}&cedula=${cedula}`);
+    const response = await fetch(`/api/estudiantes?page=${paginaActualEst}&limit=${limiteEst}&cedula=${cedula}`);
     const data = await response.json();
 
     const tbody = document.getElementById('tablaEstudiantes');
@@ -71,7 +72,7 @@ async function cargarEstudiantes(cedula = '') {
 
       for (let i = 1; i <= data.pages; i++) {
         const li = document.createElement('li');
-        li.className = `page-item ${i === paginaActual ? 'active' : ''}`;
+        li.className = `page-item ${i === paginaActualEst ? 'active' : ''}`;
         li.innerHTML = `<a class="page-link" href="#" onclick="cambiarPagina(${i})">${i}</a>`;
         ul.appendChild(li);
       }
@@ -84,7 +85,7 @@ async function cargarEstudiantes(cedula = '') {
 }
 
 function cambiarPagina(pagina) {
-  paginaActual = pagina;
+  paginaActualEst = pagina;
   const cedula = document.getElementById('buscarCedula').value;
   cargarEstudiantes(cedula);
 }

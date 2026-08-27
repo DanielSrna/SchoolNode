@@ -1,8 +1,9 @@
 // Pagos JavaScript
-let paginaActual = 1;
-let limite = 20;
+let paginaActualPagos = 1;
+let limitePagos = 20;
 
 document.addEventListener('DOMContentLoaded', function() {
+  if (!document.getElementById('tablaPagos')) return;
   cargarPagos();
   const form = document.getElementById('formPagoFisico');
   if (form) {
@@ -10,11 +11,11 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   const filtroEstado = document.getElementById('filtroEstadoPagos');
-  if (filtroEstado) filtroEstado.addEventListener('change', () => { paginaActual = 1; cargarPagos(); });
+  if (filtroEstado) filtroEstado.addEventListener('change', () => { paginaActualPagos = 1; cargarPagos(); });
 });
 
 function cambiarPaginaPagos(pagina) {
-  paginaActual = pagina;
+  paginaActualPagos = pagina;
   cargarPagos();
 }
 
@@ -24,7 +25,7 @@ async function cargarPagos() {
       ? document.getElementById('filtroEstadoPagos').value
       : '';
 
-    const params = new URLSearchParams({ page: paginaActual, limit: limite });
+    const params = new URLSearchParams({ page: paginaActualPagos, limit: limitePagos });
     if (estado) params.set('estado', estado);
 
     const response = await fetch(`/api/matriculas?${params}`, { credentials: 'same-origin' });
@@ -93,7 +94,7 @@ async function cargarPagos() {
         ul.className = 'pagination';
         for (let i = 1; i <= data.pages; i++) {
           const li = document.createElement('li');
-          li.className = `page-item ${i === paginaActual ? 'active' : ''}`;
+          li.className = `page-item ${i === paginaActualPagos ? 'active' : ''}`;
           li.innerHTML = `<a class="page-link" href="#" onclick="cambiarPaginaPagos(${i}); return false;">${i}</a>`;
           ul.appendChild(li);
         }

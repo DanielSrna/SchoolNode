@@ -2,6 +2,7 @@
 // Flujo: 1) se solicita el cambio → llega un código de 6 dígitos al correo
 //        2) el usuario ingresa el código → el cambio se aplica
 document.addEventListener('DOMContentLoaded', async function () {
+  if (!document.getElementById('usuarioNombre')) return;
   await cargarInfoUsuario();
 });
 

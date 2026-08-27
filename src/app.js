@@ -22,6 +22,7 @@ const configuracionRoutes = require('./routes/configuracionRoutes');
 const notificacionRoutes = require('./routes/notificacionRoutes');
 const publicoRoutes = require('./routes/publicoRoutes');
 const auditoriaRoutes = require('./routes/auditoriaRoutes');
+const pruebasRoutes = require('./routes/pruebasRoutes');
 
 const app = express();
 
@@ -82,6 +83,14 @@ app.use((req, res, next) => {
   next();
 });
 
+// Modo demo: habilita el "Menú maestro de desarrollo" y la etiqueta de modo
+app.use((req, res, next) => {
+  const demo = process.env.DEMO_MODE === 'true';
+  res.locals.modoDemo = demo;
+  res.locals.modoEtiqueta = demo ? 'Demo' : process.env.NODE_ENV !== 'production' ? 'Desarrollo' : null;
+  next();
+});
+
 // Rutas API
 app.use('/api/auth', authRoutes);
 app.use('/api/empleados', empleadoRoutes);
@@ -95,6 +104,9 @@ app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/notificaciones', notificacionRoutes);
 app.use('/api/publico', publicoRoutes);
 app.use('/api/auditoria', auditoriaRoutes);
+if (process.env.DEMO_MODE === 'true') {
+  app.use('/api/pruebas', pruebasRoutes);
+}
 
 // Ruta principal - redirigir según estado de autenticación
 app.get('/', (req, res) => {

@@ -1,9 +1,10 @@
 // Matrículas JavaScript
 let matriculaEditandoId = null;
-let paginaActual = 1;
-let limite = 20;
+let paginaActualMat = 1;
+let limiteMat = 20;
 
 document.addEventListener('DOMContentLoaded', function() {
+  if (!document.getElementById('tablaMatriculas')) return;
   cargarMatriculas();
   cargarSelects();
 
@@ -16,9 +17,9 @@ document.addEventListener('DOMContentLoaded', function() {
   const filtroEstado = document.getElementById('filtroEstado');
   const filtroCurso = document.getElementById('filtroCurso');
   const filtroCedula = document.getElementById('filtroCedula');
-  if (filtroEstado) filtroEstado.addEventListener('change', () => { paginaActual = 1; cargarMatriculas(); });
-  if (filtroCurso) filtroCurso.addEventListener('change', () => { paginaActual = 1; cargarMatriculas(); });
-  if (filtroCedula) filtroCedula.addEventListener('input', () => { paginaActual = 1; cargarMatriculas(); });
+  if (filtroEstado) filtroEstado.addEventListener('change', () => { paginaActualMat = 1; cargarMatriculas(); });
+  if (filtroCurso) filtroCurso.addEventListener('change', () => { paginaActualMat = 1; cargarMatriculas(); });
+  if (filtroCedula) filtroCedula.addEventListener('input', () => { paginaActualMat = 1; cargarMatriculas(); });
 
   // El botón de nueva matrícula queda solo para admin
   if (window.esEmpleado) {
@@ -40,13 +41,13 @@ function limpiarFiltros() {
   document.getElementById('filtroEstado').value = '';
   document.getElementById('filtroCurso').value = '';
   document.getElementById('filtroCedula').value = '';
-  paginaActual = 1;
+  paginaActualMat = 1;
   cargarMatriculas();
 }
 
 // Cambia de página de la tabla de matrículas
 function cambiarPaginaMatriculas(pagina) {
-  paginaActual = pagina;
+  paginaActualMat = pagina;
   cargarMatriculas();
 }
 
@@ -56,7 +57,7 @@ async function cargarMatriculas() {
     const cursoId = document.getElementById('filtroCurso').value;
     const cedula = document.getElementById('filtroCedula').value.trim();
 
-    const params = new URLSearchParams({ page: paginaActual, limit: limite });
+    const params = new URLSearchParams({ page: paginaActualMat, limit: limiteMat });
     if (estado) params.set('estado', estado);
     if (cursoId) params.set('cursoId', cursoId);
     if (cedula) params.set('cedula', cedula);
@@ -139,7 +140,7 @@ async function cargarMatriculas() {
         ul.className = 'pagination';
         for (let i = 1; i <= data.pages; i++) {
           const li = document.createElement('li');
-          li.className = `page-item ${i === paginaActual ? 'active' : ''}`;
+          li.className = `page-item ${i === paginaActualMat ? 'active' : ''}`;
           li.innerHTML = `<a class="page-link" href="#" onclick="cambiarPaginaMatriculas(${i}); return false;">${i}</a>`;
           ul.appendChild(li);
         }
