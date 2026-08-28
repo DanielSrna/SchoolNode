@@ -4,7 +4,10 @@ const logger = require('../utils/logger');
 const conectarDB = async () => {
   try {
     const opciones = {
-      maxPoolSize: 10,
+      // Pool de conexiones: 50 por defecto (configurable con MONGO_POOL_SIZE).
+      // Con menos conexiones, las peticiones que hacen varias consultas
+      // secuenciales se encolan detrás del pool y multiplican su latencia.
+      maxPoolSize: parseInt(process.env.MONGO_POOL_SIZE) || 50,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
     };

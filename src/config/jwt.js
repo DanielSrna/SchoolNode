@@ -14,9 +14,8 @@ const generarAccessToken = (usuario) => {
 
 const generarRefreshToken = (usuario) => {
   // jti aleatorio PRIMERO en el payload: garantiza tokens únicos aunque se
-  // emitan en el mismo segundo. Además, bcryptjs trunca a 72 bytes al comparar,
-  // así que la parte aleatoria debe quedar dentro de ese límite (si el jti va
-  // después del id, el prefijo de 72 bytes es idéntico y el reuso se aprueba).
+  // emitan en el mismo segundo. El token se guarda hasheado con HMAC-SHA256
+  // (utils/refreshHash.js), no con bcrypt, así que no hay límite de 72 bytes.
   return jwt.sign(
     { jti: crypto.randomUUID(), id: usuario._id },
     process.env.JWT_REFRESH_SECRET,

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { ErrorAPI, esErrorDuplicado } = require('../utils/ErrorAPI');
+const { escaparRegex } = require('../utils/texto');
 
 const estudianteSchema = new mongoose.Schema(
   {
@@ -88,7 +89,9 @@ estudianteSchema.statics.listar = async function ({ page = 1, limit = 10, cedula
 
   const filtro = {};
   if (cedula) {
-    filtro.cedula = { $regex: cedula, $options: 'i' };
+    // Prefijo anclado (^) para poder usar el índice de cedula, y escapado
+    // para que la entrada del usuario no se interprete como expresión regular.
+    filtro.cedula = { $regex: `^${escaparRegex(cedula)}`, $options: 'i' };
   }
 
   const [estudiantes, total] = await Promise.all([

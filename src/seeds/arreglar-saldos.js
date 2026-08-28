@@ -30,11 +30,15 @@ const arreglarSaldos = async () => {
       // Calcular saldo correcto
       const saldoCorrecto = Math.max(0, curso.precio - totalPagadoAjustado);
 
+      // Respaldar el precio denormalizado (precioCurso) en documentos antiguos
+      const precioDesactualizado = mat.precioCurso !== curso.precio;
+
       // Detectar si hay inconsistencia
-      if (mat.totalPagado !== totalPagadoAjustado || mat.saldoPendiente !== saldoCorrecto) {
+      if (mat.totalPagado !== totalPagadoAjustado || mat.saldoPendiente !== saldoCorrecto || precioDesactualizado) {
         logger.proceso(`Arreglando matrícula ${mat._id}: totalPagado ${mat.totalPagado} → ${totalPagadoAjustado}, saldo ${mat.saldoPendiente} → ${saldoCorrecto}`);
         mat.totalPagado = totalPagadoAjustado;
         mat.saldoPendiente = saldoCorrecto;
+        mat.precioCurso = curso.precio;
         await mat.save();
         arregladas++;
       }

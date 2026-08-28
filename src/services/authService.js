@@ -1,6 +1,7 @@
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const TokenAccion = require('../models/TokenAccion');
+const { hashearRefreshToken, compararRefreshToken } = require('../utils/refreshHash');
 const { enviarCorreo, plantillaCodigo } = require('../config/mailer');
 const {
   generarAccessToken,
@@ -39,15 +40,29 @@ const login = async (email, password) => {
 };
 
 // Genera un nuevo par de tokens y guarda el refresh token hasheado en la DB.
-// El hash bcrypt impide que un robo de la base de datos exponga las sesiones.
+// El hash HMAC-SHA256 (el token es un JWT aleatorio de alta entropía) impide
+// que un robo de la base de datos exponga las sesiones utilizables, sin el
+// costo de cómputo de bcrypt en cada login y renovación.
 const generarSesion = async (usuario) => {
   const accessToken = generarAccessToken(usuario);
   const refreshToken = generarRefreshToken(usuario);
 
-  await usuario.guardarRefreshToken(await bcrypt.hash(refreshToken, 10));
+  await usuario.guardarRefreshToken(hashearRefreshToken(refreshToken));
 
   return { usuario, accessToken, refreshToken };
 };
+
+// ============================================================
+// ROTACIÓN DE SESIONES
+// ============================================================
+
+// Mapa en memoria de renovaciones en curso por usuario. Garantiza UNA sola
+// rotación de refresh token por usuario aunque lleguen renovaciones en
+// paralelo (pestañas múltiples, peticiones simultáneas). La primera rota;
+// las demás esperan el resultado y reutilizan los tokens nuevos. Esto evita
+// que una rotación invalide el token que otra petición está usando, lo que
+// rompía las sesiones cuando el usuario volvía a la pestaña tras un rato.
+const renovacionesEnCurso = new Map();
 
 // Renova la sesión a partir de un refresh token válido (rotación de tokens).
 // Lanza ErrorAPI 401 si el token es inválido, expiró o no coincide con el guardado.
@@ -63,20 +78,38 @@ const renovarSesion = async (refreshToken) => {
     throw new ErrorAPI('Refresh token inválido o expirado', 401);
   }
 
-  const usuario = await User.findById(payload.id);
-  if (!usuario || !usuario.refreshToken || !usuario.activo) {
-    logger.error('Usuario no encontrado, inactivo o sin refresh token');
-    throw new ErrorAPI('Sesión inválida', 401);
+  const idUsuario = String(payload.id);
+
+  // Si ya hay una renovación en curso para este usuario, esperarla y
+  // reutilizar su resultado (mismo par de tokens para todos los que esperan).
+  const enCurso = renovacionesEnCurso.get(idUsuario);
+  if (enCurso) {
+    return enCurso;
   }
 
-  const refreshTokenValido = await bcrypt.compare(refreshToken, usuario.refreshToken);
-  if (!refreshTokenValido) {
-    logger.error('Refresh token no coincide con el guardado');
-    throw new ErrorAPI('Sesión inválida', 401);
-  }
+  const promesa = (async () => {
+    const usuario = await User.findById(payload.id);
+    if (!usuario || !usuario.refreshToken || !usuario.activo) {
+      logger.error('Usuario no encontrado, inactivo o sin refresh token');
+      throw new ErrorAPI('Sesión inválida', 401);
+    }
 
-  logger.exito(`Token renovado: ${usuario.email}`);
-  return await generarSesion(usuario);
+    const refreshTokenValido = compararRefreshToken(refreshToken, usuario.refreshToken);
+    if (!refreshTokenValido) {
+      logger.error('Refresh token no coincide con el guardado');
+      throw new ErrorAPI('Sesión inválida', 401);
+    }
+
+    logger.exito(`Token renovado: ${usuario.email}`);
+    return generarSesion(usuario);
+  })();
+
+  renovacionesEnCurso.set(idUsuario, promesa);
+  try {
+    return await promesa;
+  } finally {
+    renovacionesEnCurso.delete(idUsuario);
+  }
 };
 
 // Cierra la sesión eliminando el refresh token guardado en la DB

@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const path = require('path');
+const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 const conectarDB = require('./config/db');
 const logger = require('./utils/logger');
@@ -22,6 +23,7 @@ const configuracionRoutes = require('./routes/configuracionRoutes');
 const notificacionRoutes = require('./routes/notificacionRoutes');
 const publicoRoutes = require('./routes/publicoRoutes');
 const auditoriaRoutes = require('./routes/auditoriaRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 const pruebasRoutes = require('./routes/pruebasRoutes');
 
 const app = express();
@@ -32,6 +34,8 @@ app.use('/api/pagos/webhook/stripe', express.raw({ type: 'application/json' }));
 
 // Middleware
 // El límite de 5mb permite subir el logo institucional en base64 (configuración)
+// compression se registra ANTES de las rutas para comprimir también los JSON
+app.use(compression());
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
@@ -67,8 +71,13 @@ const limiteAPI = rateLimit({
 app.use('/api/auth/login', limiteLogin);
 app.use('/api', limiteAPI);
 
-// Servir archivos estáticos
-app.use(express.static(path.join(__dirname, 'public')));
+// Servir archivos estáticos con caché (los assets tienen hash/nombres estables)
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    maxAge: '1d',
+    etag: true,
+  })
+);
 
 // Configurar EJS
 app.set('view engine', 'ejs');
@@ -104,6 +113,7 @@ app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/notificaciones', notificacionRoutes);
 app.use('/api/publico', publicoRoutes);
 app.use('/api/auditoria', auditoriaRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 if (process.env.DEMO_MODE === 'true') {
   app.use('/api/pruebas', pruebasRoutes);
 }

@@ -69,7 +69,7 @@ El proyecto constituye un trabajo de grado aplicado de la Universidad Nacional A
 | Base de datos en la nube | MongoDB Atlas | Alojamiento administrado con respaldos automáticos |
 | Motor de plantillas | EJS | Renderizado de vistas en el servidor |
 | Interfaz | Bootstrap 5.3 (vendored localmente) | Diseño responsive con tema claro y oscuro |
-| Autenticación | jsonwebtoken + bcryptjs | Tokens JWT con rotación y hasheo de contraseñas |
+| Autenticación | jsonwebtoken + bcrypt | Tokens JWT con rotación y hasheo de contraseñas |
 | Pagos | Stripe API 16 | Sesiones de checkout y webhooks |
 | Correo | Nodemailer (Gmail SMTP) | Códigos de verificación y recordatorios |
 | Validación | express-validator | Validación de entrada en las rutas |
@@ -158,6 +158,7 @@ docker-compose logs -f app
 | PORT | Puerto del servidor | 3000 |
 | APP_URL | URL pública de la aplicación (callbacks de Stripe y enlaces de correos) | — |
 | MONGODB_URI | Cadena de conexión a MongoDB (Atlas o local) | — |
+| MONGO_POOL_SIZE | Tamaño del pool de conexiones a MongoDB | 50 |
 | JWT_SECRET | Secreto de firma de los access tokens | — |
 | JWT_REFRESH_SECRET | Secreto de firma de los refresh tokens | — |
 | JWT_ACCESS_EXPIRATION | Vida del access token | 15m |
@@ -222,8 +223,8 @@ La suite ha permitido detectar y corregir defectos críticos de seguridad y fina
 
 ## Seguridad
 
-- Contraseñas hasheadas con bcryptjs (10 rondas), nunca almacenadas en texto plano.
-- Refresh tokens guardados hasheados en la base de datos: un robo de datos no expone sesiones utilizables.
+- Contraseñas hasheadas con bcrypt (10 rondas), nunca almacenadas en texto plano.
+- Refresh tokens guardados hasheados con HMAC-SHA256 en la base de datos: un robo de datos no expone sesiones utilizables, sin el costo de cómputo de bcrypt en cada login.
 - Sesiones con rotación de tokens: access token de 15 minutos y refresh token de 7 días en cookies httpOnly, SameSite y secure en producción, con renovación automática.
 - Control de acceso basado en roles (RBAC) con matriz de permisos por endpoint.
 - Doble capa de validación: express-validator en las rutas y restricciones en los esquemas Mongoose.

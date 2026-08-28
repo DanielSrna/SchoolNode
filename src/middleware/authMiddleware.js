@@ -1,5 +1,6 @@
 const { verificarToken, decodificarToken } = require('../config/jwt');
 const User = require('../models/User');
+const { compararRefreshToken } = require('../utils/refreshHash');
 const logger = require('../utils/logger');
 
 // Middleware estricto: requiere access token válido
@@ -42,8 +43,9 @@ const authMiddleware = async (req, res, next) => {
       }
     }
 
-    // Buscar usuario en DB
-    const usuario = await User.findById(payload.id).select('-password -refreshToken');
+    // Buscar usuario en DB. attachUser ya lo cargó en esta misma petición
+    // (req.usuarioCargado): se reutiliza para no duplicar la consulta.
+    const usuario = req.usuarioCargado || (await User.findById(payload.id).select('-password -refreshToken'));
     if (!usuario || !usuario.activo) {
       logger.error(`Usuario no encontrado o inactivo: ${payload.email}`);
       return res.status(401).json({ error: 'Usuario no encontrado o inactivo' });
@@ -60,6 +62,12 @@ const authMiddleware = async (req, res, next) => {
 
 // Función auxiliar para intentar refresh automático.
 // Devuelve el NUEVO access token si el refresh fue exitoso, o null si falló.
+// IMPORTANTE: aquí NO se rota el refresh token. La rotación (escritura en DB
+// del hash nuevo) vive SOLO en el endpoint explícito /api/auth/refresh, que
+// está serializado en el servidor (ver authService.renovarSesion). Así, una
+// ráfaga de peticiones paralelas con el access vencido no entra en carrera
+// por rotar el mismo token: este flujo es solo de lectura y no puede romper
+// la sesión, aunque lleguen 10 peticiones al mismo tiempo.
 const intentarRefresh = async (req, res) => {
   try {
     const refreshToken = req.cookies.refreshToken;
@@ -71,22 +79,13 @@ const intentarRefresh = async (req, res) => {
     const usuario = await User.findById(payload.id);
     if (!usuario || !usuario.refreshToken || !usuario.activo) return null;
 
-    const refreshValido = await require('bcryptjs').compare(
-      refreshToken,
-      usuario.refreshToken
-    );
+    const refreshValido = compararRefreshToken(refreshToken, usuario.refreshToken);
     if (!refreshValido) return null;
 
-    // Generar nuevos tokens
-    const { generarAccessToken, generarRefreshToken } = require('../config/jwt');
+    // Generar solo un access token nuevo (sin rotar el refresh ni tocar la DB)
+    const { generarAccessToken } = require('../config/jwt');
     const newAccessToken = generarAccessToken(usuario);
-    const newRefreshToken = generarRefreshToken(usuario);
 
-    // Guardar en DB
-    usuario.refreshToken = await require('bcryptjs').hash(newRefreshToken, 10);
-    await usuario.save();
-
-    // Actualizar cookies
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -99,12 +98,14 @@ const intentarRefresh = async (req, res) => {
       maxAge: 15 * 60 * 1000,
     });
 
-    res.cookie('refreshToken', newRefreshToken, {
+    // Se re-emite el MISMO refresh token para extender su vigencia en el
+    // navegador: mientras haya actividad, la sesión nunca vence.
+    res.cookie('refreshToken', refreshToken, {
       ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    logger.exito(`Token auto-renovado: ${usuario.email}`);
+    logger.exito(`Access token auto-renovado: ${usuario.email}`);
     return newAccessToken;
   } catch (error) {
     logger.error(`Error en refresh automático: ${error.message}`);
@@ -138,6 +139,7 @@ const attachUser = async (req, res, next) => {
       const usuario = await User.findById(payload.id).select('-password -refreshToken');
       if (usuario && usuario.activo) {
         req.usuario = usuario;
+        req.usuarioCargado = usuario; // authMiddleware lo reutiliza
         res.locals.usuario = usuario;
         res.locals.esAdmin = usuario.rol === 'admin';
         res.locals.esEmpleado = usuario.rol === 'empleado';

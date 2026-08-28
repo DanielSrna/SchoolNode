@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { ErrorAPI } = require('../utils/ErrorAPI');
+const { escaparRegex } = require('../utils/texto');
 
 const matriculaSchema = new mongoose.Schema(
   {
@@ -71,6 +72,14 @@ const matriculaSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Precio del curso DENORMALIZADO al crear la matrícula.
+    // Evita consultar el Curso en cada save (el hook pre-save ya no consulta
+    // la base en cada guardado) y mantiene el saldo coherente aunque el
+    // precio del curso cambie después de matricular.
+    precioCurso: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
@@ -85,24 +94,36 @@ matriculaSchema.index(
   { unique: true, partialFilterExpression: { estado: 'activa' } }
 );
 
+// Índices para los listados y conteos más frecuentes
+// (listados con filtro por estado/curso, conteos por aula y orden por fecha).
+matriculaSchema.index({ estudiante: 1, estado: 1 });
+matriculaSchema.index({ aula: 1, estado: 1 });
+matriculaSchema.index({ estado: 1 });
+matriculaSchema.index({ curso: 1, estado: 1 });
+matriculaSchema.index({ createdAt: -1 });
+
 // ============================================================
 // HOOKS
 // ============================================================
 
-// Pre-save: calcular saldo pendiente a partir del precio del curso
+// Pre-save: calcular saldo pendiente a partir del precio del curso.
+// El precio se denormaliza en precioCurso, así que solo se consulta la base
+// cuando la matrícula es nueva, cambia de curso o aún no tiene el precio
+// (documentos creados antes de la denormalización). Un save de rutina
+// (pago, estado, etc.) ya no dispara consultas extra.
 matriculaSchema.pre('save', async function (next) {
-  if (this.isNew) {
-    // En creación, saldo = precio del curso
+  const consultarCurso =
+    this.isNew || this.isModified('curso') || !this.precioCurso;
+
+  if (consultarCurso) {
     const curso = await mongoose.model('Curso').findById(this.curso);
     if (curso) {
-      this.saldoPendiente = curso.precio;
+      this.precioCurso = curso.precio;
     }
-  } else {
-    // En actualización, recalcular siempre desde totalPagado
-    const curso = await mongoose.model('Curso').findById(this.curso);
-    if (curso) {
-      this.saldoPendiente = Math.max(0, curso.precio - (this.totalPagado || 0));
-    }
+  }
+
+  if (this.precioCurso > 0) {
+    this.saldoPendiente = Math.max(0, this.precioCurso - (this.totalPagado || 0));
   }
   next();
 });
@@ -122,10 +143,18 @@ matriculaSchema.methods.agregarPago = async function (monto, metodo, stripePayme
   // Sumar al total pagado
   this.totalPagado = (this.totalPagado || 0) + monto;
 
-  // Recalcular saldo desde el precio del curso (NO resta sucesiva)
-  const curso = await mongoose.model('Curso').findById(this.curso);
-  if (curso && curso.precio > 0) {
-    this.saldoPendiente = Math.max(0, curso.precio - this.totalPagado);
+  // Recalcular saldo desde el precio del curso (NO resta sucesiva).
+  // El precio denormalizado evita consultar el Curso; si el documento es
+  // anterior a la denormalización, se hace la consulta una sola vez.
+  if (!this.precioCurso) {
+    const curso = await mongoose.model('Curso').findById(this.curso);
+    if (curso) {
+      this.precioCurso = curso.precio;
+    }
+  }
+
+  if (this.precioCurso > 0) {
+    this.saldoPendiente = Math.max(0, this.precioCurso - this.totalPagado);
   } else {
     this.saldoPendiente = 0;
   }
@@ -143,9 +172,15 @@ matriculaSchema.methods.agregarPago = async function (monto, metodo, stripePayme
 matriculaSchema.methods.recalcularTotales = async function () {
   this.totalPagado = this.pagos.reduce((sum, p) => sum + (p.monto || 0), 0);
 
-  const curso = await mongoose.model('Curso').findById(this.curso);
-  if (curso) {
-    this.saldoPendiente = Math.max(0, curso.precio - this.totalPagado);
+  if (!this.precioCurso) {
+    const curso = await mongoose.model('Curso').findById(this.curso);
+    if (curso) {
+      this.precioCurso = curso.precio;
+    }
+  }
+
+  if (this.precioCurso > 0) {
+    this.saldoPendiente = Math.max(0, this.precioCurso - this.totalPagado);
   }
 
   return this;
@@ -198,11 +233,12 @@ matriculaSchema.statics.listarConDetalles = async function ({
   if (estado) filtro.estado = estado;
   if (cursoId) filtro.curso = cursoId;
 
-  // Búsqueda por cédula del estudiante: se resuelven los IDs coincidentes
+  // Búsqueda por cédula del estudiante: se resuelven los IDs coincidentes.
+  // La expresión se ancla con ^ y se escapa para poder usar el índice de cedula.
   if (cedula) {
     const Estudiante = mongoose.model('Estudiante');
     const estudiantes = await Estudiante.find({
-      cedula: { $regex: cedula, $options: 'i' },
+      cedula: { $regex: `^${escaparRegex(cedula)}`, $options: 'i' },
     }).select('_id');
     filtro.estudiante = { $in: estudiantes.map((e) => e._id) };
   }
@@ -221,17 +257,27 @@ matriculaSchema.statics.listarConDetalles = async function ({
     this.countDocuments(filtro),
   ]);
 
-  // Verificar vencimiento de cada matrícula (semaforización automática)
-  const conEstados = await Promise.all(
-    matriculas.map(async (matricula) => {
-      matricula.verificarVencimiento();
-      await matricula.save();
-      return matricula;
-    })
-  );
+  // Verificar vencimiento de cada matrícula (semaforización automática).
+  // Solo se escriben en la base las matrículas cuyo estado CAMBIÓ, en un
+  // solo bulkWrite (antes se guardaba cada fila con un save() por separado,
+  // lo que multiplicaba las consultas por el tamaño de la página).
+  const cambios = [];
+  for (const matricula of matriculas) {
+    if (matricula.verificarVencimiento()) {
+      cambios.push({
+        updateOne: {
+          filter: { _id: matricula._id },
+          update: { $set: { estado: matricula.estado } },
+        },
+      });
+    }
+  }
+  if (cambios.length > 0) {
+    await this.bulkWrite(cambios);
+  }
 
   return {
-    matriculas: conEstados,
+    matriculas,
     total,
     pages: Math.ceil(total / porPagina),
     currentPage: pagina,
@@ -304,6 +350,42 @@ matriculaSchema.statics.migrarAula = async function (matriculaId, nuevoAulaId) {
   matricula.aula = nuevoAulaId;
   await matricula.save();
   return matricula;
+};
+
+// Estadísticas agregadas para el dashboard: total de estudiantes y, por
+// estado de matrícula, cantidad e ingresos. Todo en dos consultas.
+matriculaSchema.statics.estadisticasDashboard = async function () {
+  const [grupos, totalEstudiantes] = await Promise.all([
+    this.aggregate([
+      {
+        $group: {
+          _id: '$estado',
+          cantidad: { $sum: 1 },
+          pagado: { $sum: '$totalPagado' },
+        },
+      },
+    ]),
+    mongoose.model('Estudiante').countDocuments(),
+  ]);
+
+  const estadisticas = {
+    totalEstudiantes,
+    matriculasActivas: 0,
+    matriculasVencidas: 0,
+    matriculasMorosas: 0,
+    matriculasCanceladas: 0,
+    ingresosTotales: 0,
+  };
+
+  for (const grupo of grupos) {
+    const clave = `matriculas${grupo._id.charAt(0).toUpperCase()}${grupo._id.slice(1)}`;
+    if (clave in estadisticas) {
+      estadisticas[clave] = grupo.cantidad;
+    }
+    estadisticas.ingresosTotales += grupo.pagado || 0;
+  }
+
+  return estadisticas;
 };
 
 module.exports = mongoose.model('Matricula', matriculaSchema);

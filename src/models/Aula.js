@@ -72,15 +72,27 @@ aulaSchema.methods.desactivar = async function () {
 // MÉTODOS ESTÁTICOS (funciones CRUD de la entidad en la DB)
 // ============================================================
 
-// Lista las aulas activas con su población actual calculada
+// Lista las aulas activas con su población actual calculada.
+// La población de TODAS las aulas se resuelve con UNA sola agregación
+// (antes era un countDocuments por aula: N consultas por listado).
 aulaSchema.statics.listarActivasConPoblacion = async function () {
   const aulas = await this.find({ activo: true });
-  return await Promise.all(
-    aulas.map(async (aula) => ({
-      ...aula.toObject(),
-      poblacionActual: await aula.obtenerPoblacionActual(),
-    }))
+  if (aulas.length === 0) return [];
+
+  const Matricula = mongoose.model('Matricula');
+  const poblaciones = await Matricula.aggregate([
+    { $match: { aula: { $in: aulas.map((a) => a._id) }, estado: 'activa' } },
+    { $group: { _id: '$aula', total: { $sum: 1 } } },
+  ]);
+
+  const poblacionPorAula = new Map(
+    poblaciones.map((p) => [String(p._id), p.total])
   );
+
+  return aulas.map((aula) => ({
+    ...aula.toObject(),
+    poblacionActual: poblacionPorAula.get(String(aula._id)) || 0,
+  }));
 };
 
 // Obtiene un aula activa por id con su población actual, o lanza 404

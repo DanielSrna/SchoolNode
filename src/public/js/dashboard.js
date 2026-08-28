@@ -5,27 +5,15 @@ document.addEventListener('DOMContentLoaded', async function() {
 
 async function loadDashboardStats() {
   try {
-    // Cargar estadísticas desde la API (hasta 100 matrículas para los contadores)
-    const [estudiantesRes, matriculasRes] = await Promise.all([
-      fetch('/api/estudiantes'),
-      fetch('/api/matriculas?limit=100'),
-    ]);
+    // Estadísticas agregadas servidas por el backend en una sola petición
+    const response = await fetch('/api/dashboard/estadisticas');
+    if (!response.ok) throw new Error('Error cargando estadísticas');
+    const data = await response.json();
 
-    const estudiantesData = await estudiantesRes.json();
-    const matriculasData = await matriculasRes.json();
-    const matriculas = matriculasData.matriculas || [];
-
-    // Actualizar contadores
-    document.getElementById('totalEstudiantes').textContent = estudiantesData.total || 0;
-
-    const matriculasActivas = matriculas.filter(m => m.estado === 'activa').length;
-    document.getElementById('matriculasActivas').textContent = matriculasActivas;
-
-    const ingresosTotales = matriculas.reduce((sum, m) => sum + (m.totalPagado || 0), 0);
-    document.getElementById('ingresosTotales').textContent = `$${ingresosTotales.toLocaleString()}`;
-
-    const totalMorosos = matriculas.filter(m => m.estado === 'moroso').length;
-    document.getElementById('totalMorosos').textContent = totalMorosos;
+    document.getElementById('totalEstudiantes').textContent = data.totalEstudiantes || 0;
+    document.getElementById('matriculasActivas').textContent = data.matriculasActivas || 0;
+    document.getElementById('ingresosTotales').textContent = `$${(data.ingresosTotales || 0).toLocaleString()}`;
+    document.getElementById('totalMorosos').textContent = data.matriculasMorosas || 0;
 
   } catch (error) {
     console.error('Error cargando estadísticas:', error);
