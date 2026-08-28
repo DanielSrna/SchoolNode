@@ -67,6 +67,32 @@ router.get('/correos', async (req, res) => {
   }
 });
 
+// GET /api/pruebas/resumen - Instantánea de la base para la presentación
+router.get('/resumen', async (req, res) => {
+  try {
+    const [estadisticas, cursos, aulas, usuarios, notificaciones] = await Promise.all([
+      Matricula.estadisticasDashboard(),
+      Curso.countDocuments(),
+      Aula.countDocuments(),
+      User.countDocuments(),
+      mongoose.model('Notificacion').countDocuments(),
+    ]);
+    logger.exito(
+      `Resumen enviado: ${estadisticas.totalEstudiantes} estudiantes, ${cursos} cursos, ${aulas} aulas, ${estadisticas.matriculasActivas + estadisticas.matriculasVencidas + estadisticas.matriculasMorosas + estadisticas.matriculasCanceladas} matrículas`
+    );
+    res.json({
+      ...estadisticas,
+      totalCursos: cursos,
+      totalAulas: aulas,
+      totalUsuarios: usuarios,
+      totalNotificaciones: notificaciones,
+    });
+  } catch (error) {
+    logger.error(`Error obteniendo resumen: ${error.message}`);
+    responderError(res, error);
+  }
+});
+
 // POST /api/pruebas/enviar-correo - Envía un correo de prueba a cualquier destino
 router.post(
   '/enviar-correo',
@@ -216,13 +242,22 @@ router.post(
       const matricula = await Matricula.findById(req.body.matriculaId);
       if (!matricula) throw new ErrorAPI('Matrícula no encontrada', 404);
 
-      matricula.fechaVencimiento = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+      // 8 días de atraso: supera el período de gracia y muestra el semáforo
+      // ROJO (moroso). Las matrículas con saldo 0 no cambian por diseño.
+      matricula.fechaVencimiento = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
       await matricula.save();
 
-      matricula.verificarVencimiento();
+      const cambia = matricula.verificarVencimiento();
       await matricula.save();
 
-      res.json({ fechaVencimiento: matricula.fechaVencimiento, estado: matricula.estado });
+      res.json({
+        fechaVencimiento: matricula.fechaVencimiento,
+        estado: matricula.estado,
+        saldoPendiente: matricula.saldoPendiente,
+        nota: cambia
+          ? 'Matrícula marcada como VENCIDA/MOROSA por fecha vencida con saldo pendiente. Recarga Matrículas para ver el semáforo.'
+          : 'La matrícula está pagada en su totalidad (saldo $0): una fecha vencida no la convierte en morosa. Crea una matrícula demo "vencida" o "morosa" para ver el semáforo.',
+      });
     } catch (error) {
       logger.error(`Error forzando vencimiento: ${error.message}`);
       responderError(res, error);

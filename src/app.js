@@ -71,13 +71,12 @@ const limiteAPI = rateLimit({
 app.use('/api/auth/login', limiteLogin);
 app.use('/api', limiteAPI);
 
-// Servir archivos estáticos con caché (los assets tienen hash/nombres estables)
-app.use(
-  express.static(path.join(__dirname, 'public'), {
-    maxAge: '1d',
-    etag: true,
-  })
-);
+// Servir archivos estáticos.
+// SIN maxAge: los assets no llevan hash en el nombre, así que un caché largo
+// haría que el navegador ejecute versiones viejas de JS/CSS durante 24h
+// (causa clásica de "el botón no hace nada"). Con etag + sin maxAge el
+// navegador revalida en cada carga y recibe el archivo nuevo al cambiar.
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Configurar EJS
 app.set('view engine', 'ejs');

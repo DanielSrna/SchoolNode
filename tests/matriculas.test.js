@@ -479,3 +479,47 @@ test('Matrícula: filtrar por curso', async () => {
   assert.ok(data.matriculas.length >= 1);
   assert.ok(data.matriculas.every((m) => String(m.curso._id) === String(cursoOtro._id)));
 });
+
+// ============================================================
+// REACTIVACIÓN (estado activa con nueva fecha de vencimiento)
+// ============================================================
+
+test('Matrícula: reactivar extiende la fecha y sobrevive a la semaforización', async () => {
+  const aula = await Aula.crearNueva({ numero: 'REAC1', capacidad: 10 });
+  const estudiante = await Estudiante.crearNuevo({
+    nombre: 'Reactivar',
+    apellido: 'Test',
+    cedula: '800003',
+  });
+  const res = await crearMatriculaApi(estudiante._id, datos.curso._id, aula._id);
+  const creada = await res.json();
+
+  // Ponerla morosa con vencimiento vencido (saldo > 0 por construcción)
+  await Matricula.updateOne(
+    { _id: creada._id },
+    { estado: 'moroso', fechaVencimiento: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) }
+  );
+
+  // Reactivar vía API (estado activa)
+  const resReact = await api(`/api/matriculas/${creada._id}`, {
+    method: 'PUT',
+    cookie: cookieAdmin,
+    body: { estado: 'activa' },
+  });
+  assert.strictEqual(resReact.status, 200);
+  const reactivada = await resReact.json();
+  assert.strictEqual(reactivada.estado, 'activa');
+
+  // La fecha de vencimiento debe estar en el futuro (hoy + 10 días aprox.)
+  const diasFaltantes = Math.round(
+    (new Date(reactivada.fechaVencimiento) - Date.now()) / (1000 * 60 * 60 * 24)
+  );
+  assert.ok(diasFaltantes >= 9, `Esperado ≥9 días de plazo, recibido ${diasFaltantes}`);
+
+  // Al listar de nuevo, la semaforización NO debe volverla a marcar
+  const resLista = await api('/api/matriculas', { cookie: cookieAdmin });
+  const lista = await resLista.json();
+  const persistida = lista.matriculas.find((m) => String(m._id) === String(creada._id));
+  assert.ok(persistida);
+  assert.strictEqual(persistida.estado, 'activa', 'Reactivada con fecha nueva no debe volver a moroso');
+});

@@ -24,6 +24,20 @@
     logConsola('info', 'Consola limpiada. Selecciona una acción.');
   };
 
+  window.copiarConsola = async function () {
+    const consola = document.getElementById('demoConsola');
+    if (!consola) return;
+    const texto = Array.from(consola.querySelectorAll('.consola-linea'))
+      .map((l) => l.textContent.trim())
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(texto);
+      logConsola('ok', 'Consola copiada al portapapeles.');
+    } catch (e) {
+      logConsola('error', 'No se pudo copiar: ' + e.message);
+    }
+  };
+
   function abrirCerrar(abrir) {
     if (panel()) panel().classList.toggle('mostrar', abrir);
     if (btnAbrir()) btnAbrir().style.display = abrir ? 'none' : 'flex';
@@ -41,32 +55,67 @@
   });
 
   // Carga las matrículas en el selector de prueba (estudiante, curso y estado)
+  let matriculasDemoCache = [];
+  let seleccionDemoAnterior = '';
+
   async function cargarMatriculasDemo() {
     const select = document.getElementById('demoMatriculaSelect');
     if (!select) return;
+    seleccionDemoAnterior = select.value || '';
     try {
       const res = await fetch('/api/matriculas?limit=100');
       const data = await res.json();
       const matriculas = data.matriculas || [];
-      if (!matriculas.length) {
-        select.innerHTML = '<option value="">No hay matrículas</option>';
-        return;
-      }
-      select.innerHTML = '<option value="">Selecciona una matrícula...</option>';
-      matriculas.forEach((m) => {
-        const estudiante = m.estudiante ? `${m.estudiante.nombre} ${m.estudiante.apellido}` : 'Estudiante eliminado';
-        const curso = m.curso ? m.curso.nombre : 'Curso eliminado';
-        const opcion = document.createElement('option');
-        opcion.value = m._id;
-        opcion.textContent = `${estudiante} — ${curso} [${m.estado}]`;
-        select.appendChild(opcion);
-      });
+      matriculasDemoCache = matriculas.map((m) => ({
+        id: m._id,
+        texto: `${m.estudiante ? `${m.estudiante.nombre} ${m.estudiante.apellido}` : 'Estudiante eliminado'} — ${m.curso ? m.curso.nombre : 'Curso eliminado'} [${m.estado}]`,
+        estado: m.estado,
+      }));
+      pintarSelectMatriculas((document.getElementById('demoMatriculaBuscar') || {}).value || '');
     } catch (e) {
       select.innerHTML = '<option value="">Error cargando matrículas</option>';
     }
   }
 
-  const matriculaSeleccionada = () => document.getElementById('demoMatriculaSelect').value;
+  // El placeholder (value "") evita que las acciones se disparen sobre la
+  // primera matrícula sin que el usuario elija una explícitamente.
+  function pintarSelectMatriculas(filtro) {
+    const select = document.getElementById('demoMatriculaSelect');
+    if (!select) return;
+    const termino = (filtro || '').toLowerCase();
+    const visibles = matriculasDemoCache.filter(
+      (m) => !termino || m.texto.toLowerCase().includes(termino)
+    );
+    select.innerHTML = '';
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = visibles.length ? 'Selecciona una matrícula...' : 'Sin resultados';
+    select.appendChild(placeholder);
+    visibles.forEach((m) => {
+      const option = document.createElement('option');
+      option.value = m.id;
+      option.textContent = m.texto;
+      select.appendChild(option);
+    });
+    // Restaurar la selección previa si sigue existiendo
+    if (seleccionDemoAnterior) {
+      const existe = visibles.some((m) => m.id === seleccionDemoAnterior);
+      if (existe) select.value = seleccionDemoAnterior;
+    }
+  }
+
+  // Buscador del selector de matrículas
+  document.addEventListener('DOMContentLoaded', function () {
+    const buscar = document.getElementById('demoMatriculaBuscar');
+    if (buscar) {
+      buscar.addEventListener('input', () => pintarSelectMatriculas(buscar.value));
+    }
+  });
+
+  const matriculaSeleccionada = () => {
+    const select = document.getElementById('demoMatriculaSelect');
+    return select ? select.value : '';
+  };
 
   async function pedir(url, opciones = {}) {
     const res = await fetch(url, {
@@ -200,8 +249,29 @@
         body: JSON.stringify({ matriculaId }),
       });
       logConsola('ok', `Vencimiento forzado ✓ — nueva fecha: ${new Date(data.fechaVencimiento).toLocaleDateString('es-CO')}`);
-      logConsola('okinfo', `Estado resultante: ${data.estado.toUpperCase()}`);
-      logConsola('info', 'Recarga la página de Matrículas para ver la semaforización en vivo.');
+      logConsola('okinfo', `Estado resultante: ${data.estado.toUpperCase()} | Saldo: $${data.saldoPendiente.toLocaleString('es-CO')}`);
+      logConsola(data.estado === 'activa' ? 'error' : 'info', data.nota);
+    } catch (e) {
+      logConsola('error', 'Error: ' + e.message);
+    }
+  };
+
+  // Resumen de la base de datos (conteos en vivo)
+  window.pruebaResumenDatos = async function () {
+    logConsola('info', '════ RESUMEN DE LA BASE ════');
+    logConsola('info', 'Consultando conteos de estudiantes, cursos, aulas, matrículas e ingresos...');
+    try {
+      const data = await pedir('/api/pruebas/resumen', { method: 'GET' });
+      const totalMatriculas =
+        data.matriculasActivas +
+        data.matriculasVencidas +
+        data.matriculasMorosas +
+        data.matriculasCanceladas;
+      logConsola('ok', `Estudiantes: ${data.totalEstudiantes} | Cursos: ${data.totalCursos} | Aulas: ${data.totalAulas}`);
+      logConsola('okinfo', `Matrículas — 🟢 activas: ${data.matriculasActivas} | 🟡 vencidas: ${data.matriculasVencidas} | 🔴 morosas: ${data.matriculasMorosas} | canceladas: ${data.matriculasCanceladas}`);
+      logConsola('okinfo', `Total matrículas: ${totalMatriculas} | Ingresos registrados: $${(data.ingresosTotales || 0).toLocaleString('es-CO')}`);
+      logConsola('okinfo', `Usuarios: ${data.totalUsuarios} | Notificaciones: ${data.totalNotificaciones}`);
+      logConsola('info', 'Este es el mismo dato que muestra el dashboard, pero con todos los estados.');
     } catch (e) {
       logConsola('error', 'Error: ' + e.message);
     }

@@ -750,6 +750,12 @@ html:not([data-bs-theme="dark"]) body.login-page {
   flex-direction: column;
   z-index: 1056;
   overflow: hidden;
+  /* El menú maestro SIEMPRE en oscuro, sin importar el tema de la app:
+     data-bs-theme="dark" en el HTML fuerza a Bootstrap 5.3 a resolver sus
+     componentes (selects, botones, texto) con la paleta oscura, y este
+     color-scheme oscurece los controles nativos del navegador (opciones
+     desplegables, scrollbars). */
+  color-scheme: dark;
 }
 
 .panel-demo.mostrar {

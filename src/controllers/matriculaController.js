@@ -48,7 +48,13 @@ const actualizarMatricula = async (req, res) => {
   try {
     const matricula = await Matricula.obtenerDetallePorId(req.params.id);
     if (req.body.estado) {
-      await matricula.cambiarEstado(req.body.estado);
+      if (req.body.estado === 'activa') {
+        // Reactivar: además del estado, otorga una nueva fecha de vencimiento
+        // (sin extenderla, la semaforización la volvería a marcar al listar).
+        await matricula.reactivar();
+      } else {
+        await matricula.cambiarEstado(req.body.estado);
+      }
     }
     logger.exito(`Matrícula actualizada: ${matricula._id}`);
     await registrarAuditoria(req.usuario, 'actualizar', 'matricula', matricula._id, { estado: req.body.estado });

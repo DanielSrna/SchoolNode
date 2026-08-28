@@ -186,13 +186,29 @@ matriculaSchema.methods.recalcularTotales = async function () {
   return this;
 };
 
-// Si pasó la fecha de vencimiento y aún hay saldo, pasa a estado "moroso".
-// Las matrículas CANCELADAS nunca se tocan (un borrado lógico es definitivo).
+// Días de atraso que separan "vencida" (amarillo) de "moroso" (rojo).
+// Mismo criterio que usa el seed (seed.js): hasta 6 días de atraso = vencida,
+// más de 6 días = moroso.
+const DIAS_GRACIA_MOROSO = 6;
+
+// Días de plazo que recibe una matrícula al ser reactivada. La reactivación
+// no solo cambia el estado: da una nueva fecha de vencimiento (hoy + este
+// número de días), porque de lo contrario la semaforización automática la
+// volvería a marcar como vencida/morosa en el siguiente listado.
+const DIAS_REACTIVACION = 10;
+
+// Si pasó la fecha de vencimiento y aún hay saldo, la matrícula pasa a
+// "vencida" (amarillo) y, con más de DIAS_GRACIA_MOROSO de atraso, a "moroso"
+// (rojo). Las matrículas CANCELADAS nunca se tocan (un borrado lógico es
+// definitivo) y las que están pagadas en su totalidad (saldo 0) no cambian.
 matriculaSchema.methods.verificarVencimiento = function () {
   if (this.estado === 'cancelada') return false;
   const hoy = new Date();
   if (hoy > this.fechaVencimiento && this.saldoPendiente > 0) {
-    this.estado = 'moroso';
+    const diasAtraso = Math.floor(
+      (hoy - this.fechaVencimiento) / (1000 * 60 * 60 * 24)
+    );
+    this.estado = diasAtraso > DIAS_GRACIA_MOROSO ? 'moroso' : 'vencida';
     return true;
   }
   return false;
@@ -205,6 +221,19 @@ matriculaSchema.methods.cambiarEstado = async function (estado) {
     throw new ErrorAPI(`Estado no válido. Permitidos: ${estadosValidos.join(', ')}`, 400);
   }
   this.estado = estado;
+  await this.save();
+  return this;
+};
+
+// Reactiva la matrícula: la deja en estado activa y le otorga una NUEVA fecha
+// de vencimiento (hoy + DIAS_REACTIVACION). Sin extender la fecha, la
+// semaforización automática volvería a marcarla como vencida/morosa en el
+// siguiente listado (una vencida con saldo no puede quedar "activa").
+matriculaSchema.methods.reactivar = async function () {
+  this.estado = 'activa';
+  const nuevaFecha = new Date();
+  nuevaFecha.setDate(nuevaFecha.getDate() + DIAS_REACTIVACION);
+  this.fechaVencimiento = nuevaFecha;
   await this.save();
   return this;
 };
@@ -377,9 +406,16 @@ matriculaSchema.statics.estadisticasDashboard = async function () {
     ingresosTotales: 0,
   };
 
+  const CLAVES_ESTADO = {
+    activa: 'matriculasActivas',
+    vencida: 'matriculasVencidas',
+    moroso: 'matriculasMorosas',
+    cancelada: 'matriculasCanceladas',
+  };
+
   for (const grupo of grupos) {
-    const clave = `matriculas${grupo._id.charAt(0).toUpperCase()}${grupo._id.slice(1)}`;
-    if (clave in estadisticas) {
+    const clave = CLAVES_ESTADO[grupo._id];
+    if (clave) {
       estadisticas[clave] = grupo.cantidad;
     }
     estadisticas.ingresosTotales += grupo.pagado || 0;

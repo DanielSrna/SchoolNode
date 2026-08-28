@@ -276,7 +276,9 @@ async function migrarMatricula(id) {
 }
 
 async function reactivarMatricula(id) {
-  if (!(await confirmarApp('¿Reactivar esta matrícula?'))) return;
+  if (!(await confirmarApp(
+    '¿Reactivar esta matrícula?\nQuedará ACTIVA con 10 días de plazo para el pago.'
+  ))) return;
   try {
     const response = await fetch(`/api/matriculas/${id}`, {
       method: 'PUT',

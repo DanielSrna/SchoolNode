@@ -192,7 +192,6 @@ test('Pruebas: crear matrícula de prueba con estado moroso', async () => {
   assert.strictEqual(data.estado, 'moroso');
   assert.ok(data.matriculaId);
 });
-
 test('Pruebas: rotación de tokens se demuestra correctamente', async () => {
   const res = await api('/api/pruebas/rotacion-demo', {
     method: 'POST',
@@ -218,6 +217,29 @@ test('Pruebas: cargar datos demo no borra los existentes', async () => {
 
   const despues = await (await api('/api/estudiantes', { cookie: cookieAdmin })).json();
   assert.ok(despues.total >= antes.total, 'No debe borrar datos existentes');
+});
+
+test('Pruebas: el resumen reporta conteos por estado e ingresos consistentes', async () => {
+  const res = await api('/api/pruebas/resumen', {
+    cookie: cookieAdmin,
+  });
+  assert.strictEqual(res.status, 200);
+  const data = await res.json();
+
+  assert.strictEqual(typeof data.totalEstudiantes, 'number');
+  assert.strictEqual(typeof data.matriculasActivas, 'number');
+  assert.strictEqual(typeof data.matriculasVencidas, 'number');
+  assert.strictEqual(typeof data.matriculasMorosas, 'number');
+  assert.strictEqual(typeof data.matriculasCanceladas, 'number');
+  assert.strictEqual(typeof data.ingresosTotales, 'number');
+
+  // Los conteos por estado deben sumar el total de matrículas de la base
+  const totalPorEstado =
+    data.matriculasActivas +
+    data.matriculasVencidas +
+    data.matriculasMorosas +
+    data.matriculasCanceladas;
+  assert.strictEqual(totalPorEstado, await Matricula.countDocuments());
 });
 
 test('Pruebas: el seed se ejecuta desde el panel (BORRA y recrea)', async () => {

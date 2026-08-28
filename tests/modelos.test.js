@@ -335,7 +335,7 @@ test('Matricula: agregarPago actualiza totales y estado', async () => {
   assert.strictEqual(m.pagos[1].stripePaymentId, 'pi_test_123');
 });
 
-test('Matricula: verificarVencimiento marca moroso si venció con saldo', async () => {
+test('Matricula: verificarVencimiento marca vencida (≤6 días) y luego moroso (>6 días)', async () => {
   const curso = await Curso.crearNuevo({
     nombre: 'Curso Vence',
     precio: 80000,
@@ -354,10 +354,22 @@ test('Matricula: verificarVencimiento marca moroso si venció con saldo', async 
     aulaId: aula._id,
   });
 
-  // Forzar vencimiento en el pasado
+  // Vence hace 1 día: semáforo amarillo (vencida)
   m.fechaVencimiento = new Date(Date.now() - 24 * 60 * 60 * 1000);
   assert.strictEqual(m.verificarVencimiento(), true);
+  assert.strictEqual(m.estado, 'vencida');
+
+  // Atraso mayor al período de gracia: semáforo rojo (moroso)
+  m.fechaVencimiento = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  assert.strictEqual(m.verificarVencimiento(), true);
   assert.strictEqual(m.estado, 'moroso');
+
+  // Una matrícula pagada (saldo 0) nunca cambia por el vencimiento
+  m.saldoPendiente = 0;
+  assert.strictEqual(m.verificarVencimiento(), false);
+  assert.strictEqual(m.estado, 'moroso');
+
+  m.saldoPendiente = 30000;
   await m.save(); // persiste el estado moroso para la siguiente prueba
 });
 
