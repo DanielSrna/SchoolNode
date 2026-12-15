@@ -145,17 +145,18 @@ La aplicación queda disponible en http://localhost:3000.
 Requisitos: Docker Desktop (Windows/macOS) o Docker Engine con el plugin Compose v2 (`docker compose`).
 
 ```bash
-# 1. Construir y levantar todo (app, MongoDB 7, Mailpit y monitor de salud)
-docker compose up --build
+# 1. Levantar todo y ver la guía rápida (no inunda la pantalla)
+npm run docker:up
 
-# 2. En otra terminal, cargar los datos de demostración (borra y recrea las colecciones)
-docker compose exec app npm run seed
+# 2. Cargar los datos de demostración (borra y recrea las colecciones)
+npm run docker:seed
 
-# 3. Ver registros de la aplicación
-docker compose logs -f app
+# 3. Consultar estado y logs cuando quieras
+npm run docker:status
+npm run docker:logs
 ```
 
-Si prefieres dejarlo en segundo plano usa `docker compose up -d --build` y luego `docker compose logs -f health` para ver el monitor.
+`npm run docker:up` levanta los contenedores en segundo plano (`docker compose up -d --build`), muestra el tutorial y termina. Ya no hay un ciclo de monitoreo llenando la pantalla: el estado y los logs se consultan con los scripts de abajo cuando tú quieras.
 
 Servicios disponibles:
 
@@ -164,30 +165,41 @@ Servicios disponibles:
 | Aplicación | http://localhost:3000 | SchoolNode (modo demo activado por defecto) |
 | Mailpit | http://localhost:8025 | Bandeja web donde se capturan todos los correos (códigos, recordatorios, confirmaciones) |
 | MongoDB | 127.0.0.1:27017 | Base de datos local persistente en el volumen `mongo_data` |
-| Monitor de salud | logs del servicio `health` | Comprueba cada 10 segundos app, MongoDB y Mailpit con indicador verde intermitente |
 
-#### Tutorial rápido después de `docker compose up`
+#### Scripts npm de Docker
 
-El monitor de salud imprime el tutorial al arrancar y luego una línea de estado cada 10 segundos, por ejemplo:
+| Comando | Qué hace |
+|---|---|
+| `npm run docker:up` | Levanta todo y muestra el tutorial |
+| `npm run docker:tutorial` | Vuelve a mostrar el tutorial con todos los comandos |
+| `npm run docker:status` | Muestra una vez el estado de la app, MongoDB y Mailpit |
+| `npm run docker:seed` | Carga/restaura los datos de demostración (borra colecciones) |
+| `npm run docker:logs` | Logs en vivo de la aplicación (Winston) |
+| `npm run docker:logs:mongo` | Logs en vivo de MongoDB |
+| `npm run docker:logs:mailpit` | Logs en vivo de Mailpit |
+| `npm run docker:logs:all` | Logs en vivo de todos los servicios |
+| `npm run docker:mail` | Lista los últimos correos capturados en Mailpit |
+| `npm run docker:watch` | Tablero en vivo cada 10 s: estado, salud, CPU/RAM, uptime, latencia y correos |
+| `npm run docker:open` | Abre la app y Mailpit en el navegador (`-- app` o `-- mailpit` para uno solo) |
+| `npm run docker:shell` | Abre una terminal dentro del contenedor `app` |
+| `npm run docker:down` | Apaga los contenedores (conserva los datos de MongoDB) |
 
-```text
-[07:15:30] ● Aplicación: FUNCIONANDO (HTTP 200) | ● MongoDB: FUNCIONANDO (TCP 27017) | ● Mailpit: FUNCIONANDO (HTTP 200)
-```
+#### Tutorial rápido
 
-1. Espera a que el monitor muestre los tres indicadores en verde (`FUNCIONANDO`).
-2. Abre **http://localhost:3000** e inicia sesión con `admin@schoolnode.com` / `Admin123!`.
-3. Prueba el **Menú maestro de desarrollo** (aparece porque `DEMO_MODE=true`): envía un correo de prueba, simula un webhook de Stripe, crea matrículas demo, etc.
-4. Abre **http://localhost:8025** (Mailpit): ahí aparecen todos los correos capturados. Para probar el flujo real, desde el login pide recuperar la contraseña y verás llegar el código de 6 dígitos a Mailpit.
-5. Si necesitas datos de ejemplo, ejecuta `docker compose exec app npm run seed` (la app debe estar levantada).
-6. La aplicación usa **Winston** para logs (consola, con fecha, nivel y color); se ven con `docker compose logs -f app`. El monitor se ve con `docker compose logs -f health`. Los logs de MongoDB se guardan dentro del contenedor para no inundar la salida de `docker compose up`; se consultan con `docker compose exec mongo tail -f /tmp/mongodb.log`.
+1. Abre **http://localhost:3000** e inicia sesión con `admin@schoolnode.com` / `Admin123!`.
+2. Prueba el **Menú maestro de desarrollo** (aparece porque `DEMO_MODE=true`): envía un correo de prueba, simula un webhook de Stripe, crea matrículas demo, etc.
+3. Abre **http://localhost:8025** (Mailpit) o ejecuta `npm run docker:mail`: ahí aparecen todos los correos capturados. Para probar el flujo real, desde el login pide recuperar la contraseña y verás llegar el código de 6 dígitos.
+4. Si necesitas datos de ejemplo, ejecuta `npm run docker:seed` (la app debe estar levantada).
+5. La aplicación usa **Winston** para logs (consola, con fecha, nivel y color); se ven con `npm run docker:logs`. Los logs de MongoDB se consultan con `npm run docker:logs:mongo`.
 
-El compose funciona sin crear `.env`: trae valores por defecto para desarrollo local y Stripe en modo simulación. Si necesitas cambiar algo, crea un `.env` junto al `docker-compose.yml` o define las variables en tu shell (`APP_PORT`, `MONGO_PORT`, `MAILPIT_UI_PORT`, `DEMO_MODE`, `SMTP_HOST`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `HEALTH_INTERVAL_MS`, etc.). Para usar Gmail real en lugar de Mailpit, define `SMTP_HOST=` (vacío) y las credenciales de Gmail.
+El compose funciona sin crear `.env`: trae valores por defecto para desarrollo local y Stripe en modo simulación. Si necesitas cambiar algo, crea un `.env` junto al `docker-compose.yml` o define las variables en tu shell (`APP_PORT`, `MONGO_PORT`, `MAILPIT_UI_PORT`, `DEMO_MODE`, `SMTP_HOST`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, etc.). Para usar Gmail real en lugar de Mailpit, define `SMTP_HOST=` (vacío) y las credenciales de Gmail.
 
 Para detener los contenedores:
 
 ```bash
-docker compose down       # conserva los datos de MongoDB
-docker compose down -v    # elimina también los volúmenes (borra los datos)
+npm run docker:down       # conserva los datos de MongoDB
+# o si quieres borrar también los datos:
+docker compose down -v
 ```
 
 ---
@@ -235,10 +247,19 @@ Nota: las claves de Stripe que contengan los textos "replace" o "change" ponen e
 | npm run check:correos | Envía correos reales de verificación (configurable con CORREO_DESTINO) |
 | npm run seed | Carga datos de demostración (borra y recrea las colecciones) |
 | npm run arreglar-saldos | Recalcula totales y saldos de las matrículas |
-| npm run docker:up | Levanta los contenedores |
+| npm run docker:up | Levanta los contenedores y muestra el tutorial |
+| npm run docker:tutorial | Muestra el tutorial con todos los comandos de Docker |
+| npm run docker:status | Muestra el estado de los contenedores |
+| npm run docker:seed | Carga los datos de demostración en Docker |
+| npm run docker:logs | Muestra los logs de la aplicación |
+| npm run docker:logs:mongo | Muestra los logs de MongoDB |
+| npm run docker:logs:mailpit | Muestra los logs de Mailpit |
+| npm run docker:logs:all | Muestra los logs de todos los servicios |
+| npm run docker:mail | Lista los correos capturados en Mailpit |
+| npm run docker:watch | Tablero en vivo con estado, salud, CPU/RAM, uptime, latencia y correos |
+| npm run docker:open | Abre la app y Mailpit en el navegador |
+| npm run docker:shell | Abre una terminal dentro del contenedor de la app |
 | npm run docker:down | Detiene los contenedores |
-| npm run docker:logs | Muestra los registros de los contenedores |
-| npm run docker:health | Muestra el monitor de salud de los contenedores |
 
 ---
 

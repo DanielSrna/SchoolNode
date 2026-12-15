@@ -65,30 +65,6 @@ services:
       MP_MAX_MESSAGES: 500
     restart: unless-stopped
 
-  health:
-    image: node:22-alpine
-    container_name: schoolnode-health
-    init: true
-    command: ["node", "/monitor/monitor.js"]
-    environment:
-      APP_CHECK_URL: http://app:3000/login
-      MAILPIT_CHECK_URL: http://mailpit:8025/livez
-      PUBLIC_APP_URL: http://localhost:${APP_PORT:-3000}
-      PUBLIC_MAILPIT_URL: http://localhost:${MAILPIT_UI_PORT:-8025}
-      MONGO_HOST: mongo
-      MONGO_PORT: 27017
-      HEALTH_INTERVAL_MS: ${HEALTH_INTERVAL_MS:-10000}
-    volumes:
-      - ./docker/monitor.js:/monitor/monitor.js:ro
-    depends_on:
-      app:
-        condition: service_healthy
-      mongo:
-        condition: service_healthy
-      mailpit:
-        condition: service_healthy
-    restart: unless-stopped
-
 volumes:
   mongo_data:
     driver: local
