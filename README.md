@@ -142,10 +142,34 @@ La aplicación queda disponible en http://localhost:3000.
 
 ### Instalación con Docker
 
+Requisitos: Docker Desktop (Windows/macOS) o Docker Engine con el plugin Compose v2 (`docker compose`).
+
 ```bash
-docker-compose up -d
-docker-compose exec app npm run seed
-docker-compose logs -f app
+# 1. Construir y levantar la app, MongoDB 7 y Mailpit (correos locales)
+docker compose up -d --build
+
+# 2. Cargar los datos de demostración (borra y recrea las colecciones)
+docker compose exec app npm run seed
+
+# 3. Ver registros
+docker compose logs -f app
+```
+
+Servicios disponibles:
+
+| Servicio | URL / puerto | Descripción |
+|---|---|---|
+| Aplicación | http://localhost:3000 | SchoolNode (modo demo activado por defecto) |
+| Mailpit | http://localhost:8025 | Bandeja web donde se capturan todos los correos (códigos, recordatorios, confirmaciones) |
+| MongoDB | 127.0.0.1:27017 | Base de datos local persistente en el volumen `mongo_data` |
+
+El compose funciona sin crear `.env`: trae valores por defecto para desarrollo local y Stripe en modo simulación. Si necesitas cambiar algo, crea un `.env` junto al `docker-compose.yml` o define las variables en tu shell (`APP_PORT`, `MONGO_PORT`, `MAILPIT_UI_PORT`, `DEMO_MODE`, `SMTP_HOST`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, etc.). Para usar Gmail real en lugar de Mailpit, define `SMTP_HOST=` (vacío) y las credenciales de Gmail.
+
+Para detener los contenedores:
+
+```bash
+docker compose down       # conserva los datos de MongoDB
+docker compose down -v    # elimina también los volúmenes (borra los datos)
 ```
 
 ---
@@ -168,6 +192,11 @@ docker-compose logs -f app
 | STRIPE_WEBHOOK_SECRET | Secreto del webhook de Stripe | — |
 | EMAIL_USER | Cuenta Gmail que envía los correos | — |
 | EMAIL_APP_PASSWORD | Contraseña de aplicación de Google | — |
+| SMTP_HOST | Servidor SMTP genérico (si se define, tiene prioridad sobre Gmail; en Docker apunta a Mailpit) | — |
+| SMTP_PORT | Puerto del servidor SMTP | 1025 |
+| SMTP_SECURE | Usa TLS directo en SMTP (`true`/`false`) | false |
+| SMTP_USER | Usuario SMTP opcional | — |
+| SMTP_PASS | Contraseña SMTP opcional | — |
 | LOGIN_RATE_LIMIT_MAX | Intentos máximos de login por IP en 15 minutos | 10 |
 | API_RATE_LIMIT_MAX | Peticiones máximas por IP en 15 minutos | 300 |
 | DEMO_MODE | Activa el Menú maestro de desarrollo y el registro de correos demo | false |
@@ -357,7 +386,7 @@ El panel incluye una consola de resultados con registros con marca de tiempo y c
 
 ### Contenedores
 
-El Dockerfile y docker-compose.yml empaquetan la aplicación con Node.js 20, instalan las dependencias, exponen el puerto 3000 y reciben las variables de entorno necesarias.
+El Dockerfile multietapa empaqueta la aplicación con Node.js 22, instala solo dependencias de producción, ejecuta como usuario sin privilegios y define un healthcheck. El docker-compose.yml levanta la aplicación, MongoDB 7 con volumen persistente y Mailpit para capturar los correos locales.
 
 ### Platform as a Service (Render)
 

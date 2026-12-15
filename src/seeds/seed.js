@@ -258,5 +258,13 @@ const seed = async () => {
 module.exports = { seed };
 
 if (require.main === module) {
-  seed().catch(() => process.exit(1));
+  seed()
+    .then(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    })
+    .catch(async () => {
+      await mongoose.disconnect().catch(() => {});
+      process.exit(1);
+    });
 }

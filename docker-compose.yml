@@ -1,35 +1,48 @@
-version: '3.8'
-
 services:
   app:
     build: .
+    image: schoolnode:local
     container_name: schoolnode-app
+    init: true
     ports:
-      - "3000:3000"
+      - "${APP_PORT:-3000}:3000"
     environment:
-      - NODE_ENV=development
-      - PORT=3000
-      - MONGODB_URI=mongodb://mongo:27017/schoolnode
-      - JWT_SECRET=schoolnode_secret_key_dev
-      - JWT_REFRESH_SECRET=schoolnode_refresh_secret_dev
-      - JWT_ACCESS_EXPIRATION=15m
-      - JWT_REFRESH_EXPIRATION=7d
-      - STRIPE_SECRET_KEY=sk_test_replace_with_real_key
-      - STRIPE_PUBLISHABLE_KEY=pk_test_replace_with_real_key
-      - STRIPE_WEBHOOK_SECRET=whsec_replace_with_real_secret
-      - APP_URL=http://localhost:3000
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      MONGODB_URI: mongodb://mongo:27017/schoolnode
+      MONGO_POOL_SIZE: ${MONGO_POOL_SIZE:-50}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      JWT_SECRET: ${JWT_SECRET:-schoolnode_secret_key_dev}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-schoolnode_refresh_secret_dev}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-15m}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-7d}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_replace_with_real_key}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_replace_with_real_key}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_replace_with_real_secret}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      # Correo local: Mailpit captura todos los correos en http://localhost:8025.
+      # Para usar Gmail real, define SMTP_HOST vacío y EMAIL_USER/EMAIL_APP_PASSWORD.
+      SMTP_HOST: ${SMTP_HOST-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD:-}
+      LOGIN_RATE_LIMIT_MAX: ${LOGIN_RATE_LIMIT_MAX:-10}
+      API_RATE_LIMIT_MAX: ${API_RATE_LIMIT_MAX:-300}
     depends_on:
       mongo:
         condition: service_healthy
-    volumes:
-      - app_uploads:/app/uploads
+      mailpit:
+        condition: service_started
     restart: unless-stopped
 
   mongo:
     image: mongo:7
     container_name: schoolnode-mongo
     ports:
-      - "27017:27017"
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -39,25 +52,15 @@ services:
       retries: 5
     restart: unless-stopped
 
-  mongo-seed:
-    image: node:20-alpine
-    container_name: schoolnode-seed
-    working_dir: /app
-    command: ["npm", "run", "seed"]
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: schoolnode-mailpit
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
     environment:
-      - NODE_ENV=development
-      - MONGODB_URI=mongodb://mongo:27017/schoolnode
-    volumes:
-      - .:/app
-      - /app/node_modules
-    depends_on:
-      mongo:
-        condition: service_healthy
-    profiles:
-      - seed
+      MP_MAX_MESSAGES: 500
+    restart: unless-stopped
 
 volumes:
   mongo_data:
-    driver: local
-  app_uploads:
     driver: local

@@ -1,23 +1,36 @@
 const nodemailer = require('nodemailer');
 const logger = require('../utils/logger');
 
-// Configuración del envío de correos con Gmail SMTP.
+// Configuración del envío de correos.
 // Las credenciales llegan por variables de entorno (NUNCA en el código):
-//   EMAIL_USER          → cuenta de Gmail que envía los correos
-//   EMAIL_APP_PASSWORD  → "contraseña de aplicación" de Google (no la normal)
+//   SMTP_HOST / SMTP_PORT → servidor SMTP propio (p. ej. Mailpit en Docker)
+//   SMTP_USER / SMTP_PASS → autenticación SMTP opcional
+//   EMAIL_USER            → cuenta de Gmail que envía los correos (si no hay SMTP_HOST)
+//   EMAIL_APP_PASSWORD    → "contraseña de aplicación" de Google (no la normal)
 //
 // En modo test (NODE_ENV=test) no se envía nada real: el correo queda
 // guardado en memoria para que las pruebas puedan leerlo.
 
 // Indica si hay credenciales de correo configuradas
 const correoConfigurado = () =>
-  Boolean(process.env.EMAIL_USER && process.env.EMAIL_APP_PASSWORD);
+  Boolean(process.env.SMTP_HOST || (process.env.EMAIL_USER && process.env.EMAIL_APP_PASSWORD));
 
 // Crea el transporte según el entorno
 const crearTransporte = () => {
   if (process.env.NODE_ENV === 'test') {
     // Transporte falso: "envía" el correo a un buffer en memoria
     return nodemailer.createTransport({ jsonTransport: true });
+  }
+  if (process.env.SMTP_HOST) {
+    // Servidor SMTP genérico (Mailpit local o cualquier proveedor)
+    return nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT, 10) || 1025,
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: process.env.SMTP_USER
+        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS || '' }
+        : undefined,
+    });
   }
   return nodemailer.createTransport({
     service: 'gmail',
@@ -37,12 +50,12 @@ let ultimoCorreoTest = null;
 // Envía un correo. Devuelve true si se envió, false si no hay configuración.
 const enviarCorreo = async ({ para, asunto, html }) => {
   if (process.env.NODE_ENV !== 'test' && !correoConfigurado()) {
-    logger.error('Correo no configurado: faltan EMAIL_USER / EMAIL_APP_PASSWORD');
+    logger.error('Correo no configurado: faltan SMTP_HOST o EMAIL_USER / EMAIL_APP_PASSWORD');
     return false;
   }
 
   const info = await transporte.sendMail({
-    from: `"SchoolNode" <${process.env.EMAIL_USER || 'no-reply@schoolnode.local'}>`,
+    from: `"SchoolNode" <${process.env.EMAIL_USER || process.env.SMTP_USER || 'no-reply@schoolnode.local'}>`,
     to: para,
     subject: asunto,
     html,

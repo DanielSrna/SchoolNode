@@ -1,22 +1,30 @@
-FROM node:20-alpine
+# syntax=docker/dockerfile:1
+
+# ---------- Etapa 1: dependencias de producción ----------
+FROM node:22-alpine AS deps
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# ---------- Etapa 2: imagen final mínima ----------
+FROM node:22-alpine AS runtime
+
+ENV NODE_ENV=production \
+    PORT=3000
 
 WORKDIR /app
 
-# Copiar archivos de dependencias primero (para caché de capas)
-COPY package.json package-lock.json* ./
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node src ./src
 
-# Instalar TODAS las dependencias (incluyendo devDependencies para desarrollo si es necesario)
-RUN npm ci --production=false
+# Ejecutar como usuario sin privilegios (usuario "node" de la imagen oficial)
+USER node
 
-# Copiar el resto del código
-COPY . .
-
-# Exponer puerto
 EXPOSE 3000
 
-# Variables de entorno por defecto
-ENV NODE_ENV=production
-ENV PORT=3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-# Comando de inicio
 CMD ["node", "src/app.js"]
