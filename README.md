@@ -179,7 +179,7 @@ El monitor de salud imprime el tutorial al arrancar y luego una línea de estado
 3. Prueba el **Menú maestro de desarrollo** (aparece porque `DEMO_MODE=true`): envía un correo de prueba, simula un webhook de Stripe, crea matrículas demo, etc.
 4. Abre **http://localhost:8025** (Mailpit): ahí aparecen todos los correos capturados. Para probar el flujo real, desde el login pide recuperar la contraseña y verás llegar el código de 6 dígitos a Mailpit.
 5. Si necesitas datos de ejemplo, ejecuta `docker compose exec app npm run seed` (la app debe estar levantada).
-6. La aplicación usa **Winston** para logs (consola, con fecha, nivel y color); se ven con `docker compose logs -f app`. El monitor se ve con `docker compose logs -f health`.
+6. La aplicación usa **Winston** para logs (consola, con fecha, nivel y color); se ven con `docker compose logs -f app`. El monitor se ve con `docker compose logs -f health`. Los logs de MongoDB se guardan dentro del contenedor para no inundar la salida de `docker compose up`; se consultan con `docker compose exec mongo tail -f /tmp/mongodb.log`.
 
 El compose funciona sin crear `.env`: trae valores por defecto para desarrollo local y Stripe en modo simulación. Si necesitas cambiar algo, crea un `.env` junto al `docker-compose.yml` o define las variables en tu shell (`APP_PORT`, `MONGO_PORT`, `MAILPIT_UI_PORT`, `DEMO_MODE`, `SMTP_HOST`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `HEALTH_INTERVAL_MS`, etc.). Para usar Gmail real en lugar de Mailpit, define `SMTP_HOST=` (vacío) y las credenciales de Gmail.
 
