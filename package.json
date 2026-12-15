@@ -14,7 +14,8 @@
     "check:correos": "node scripts/verificar-correos.js",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f"
+    "docker:logs": "docker compose logs -f",
+    "docker:health": "docker compose logs -f health"
   },
   "engines": {
     "node": ">=20.0.0",

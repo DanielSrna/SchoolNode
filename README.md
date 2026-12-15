@@ -145,15 +145,17 @@ La aplicación queda disponible en http://localhost:3000.
 Requisitos: Docker Desktop (Windows/macOS) o Docker Engine con el plugin Compose v2 (`docker compose`).
 
 ```bash
-# 1. Construir y levantar la app, MongoDB 7 y Mailpit (correos locales)
-docker compose up -d --build
+# 1. Construir y levantar todo (app, MongoDB 7, Mailpit y monitor de salud)
+docker compose up --build
 
-# 2. Cargar los datos de demostración (borra y recrea las colecciones)
+# 2. En otra terminal, cargar los datos de demostración (borra y recrea las colecciones)
 docker compose exec app npm run seed
 
-# 3. Ver registros
+# 3. Ver registros de la aplicación
 docker compose logs -f app
 ```
+
+Si prefieres dejarlo en segundo plano usa `docker compose up -d --build` y luego `docker compose logs -f health` para ver el monitor.
 
 Servicios disponibles:
 
@@ -162,8 +164,24 @@ Servicios disponibles:
 | Aplicación | http://localhost:3000 | SchoolNode (modo demo activado por defecto) |
 | Mailpit | http://localhost:8025 | Bandeja web donde se capturan todos los correos (códigos, recordatorios, confirmaciones) |
 | MongoDB | 127.0.0.1:27017 | Base de datos local persistente en el volumen `mongo_data` |
+| Monitor de salud | logs del servicio `health` | Comprueba cada 10 segundos app, MongoDB y Mailpit con indicador verde intermitente |
 
-El compose funciona sin crear `.env`: trae valores por defecto para desarrollo local y Stripe en modo simulación. Si necesitas cambiar algo, crea un `.env` junto al `docker-compose.yml` o define las variables en tu shell (`APP_PORT`, `MONGO_PORT`, `MAILPIT_UI_PORT`, `DEMO_MODE`, `SMTP_HOST`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, etc.). Para usar Gmail real en lugar de Mailpit, define `SMTP_HOST=` (vacío) y las credenciales de Gmail.
+#### Tutorial rápido después de `docker compose up`
+
+El monitor de salud imprime el tutorial al arrancar y luego una línea de estado cada 10 segundos, por ejemplo:
+
+```text
+[07:15:30] ● Aplicación: FUNCIONANDO (HTTP 200) | ● MongoDB: FUNCIONANDO (TCP 27017) | ● Mailpit: FUNCIONANDO (HTTP 200)
+```
+
+1. Espera a que el monitor muestre los tres indicadores en verde (`FUNCIONANDO`).
+2. Abre **http://localhost:3000** e inicia sesión con `admin@schoolnode.com` / `Admin123!`.
+3. Prueba el **Menú maestro de desarrollo** (aparece porque `DEMO_MODE=true`): envía un correo de prueba, simula un webhook de Stripe, crea matrículas demo, etc.
+4. Abre **http://localhost:8025** (Mailpit): ahí aparecen todos los correos capturados. Para probar el flujo real, desde el login pide recuperar la contraseña y verás llegar el código de 6 dígitos a Mailpit.
+5. Si necesitas datos de ejemplo, ejecuta `docker compose exec app npm run seed` (la app debe estar levantada).
+6. La aplicación usa **Winston** para logs (consola, con fecha, nivel y color); se ven con `docker compose logs -f app`. El monitor se ve con `docker compose logs -f health`.
+
+El compose funciona sin crear `.env`: trae valores por defecto para desarrollo local y Stripe en modo simulación. Si necesitas cambiar algo, crea un `.env` junto al `docker-compose.yml` o define las variables en tu shell (`APP_PORT`, `MONGO_PORT`, `MAILPIT_UI_PORT`, `DEMO_MODE`, `SMTP_HOST`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `HEALTH_INTERVAL_MS`, etc.). Para usar Gmail real en lugar de Mailpit, define `SMTP_HOST=` (vacío) y las credenciales de Gmail.
 
 Para detener los contenedores:
 
@@ -220,6 +238,7 @@ Nota: las claves de Stripe que contengan los textos "replace" o "change" ponen e
 | npm run docker:up | Levanta los contenedores |
 | npm run docker:down | Detiene los contenedores |
 | npm run docker:logs | Muestra los registros de los contenedores |
+| npm run docker:health | Muestra el monitor de salud de los contenedores |
 
 ---
 
